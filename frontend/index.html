@@ -347,7 +347,7 @@
     .menu-item small {
       display: block;
       margin-top: 1px;
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--muted)
     }
 
@@ -433,7 +433,9 @@
     }
 
     .msg.assistant .bubble {
-      color: var(--ink)
+      color: var(--ink);
+      font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+      font-size: 17px
     }
 
     .msg.error .bubble {
@@ -444,7 +446,7 @@
       border-radius: 12px;
       background: var(--err-tint);
       color: var(--ink);
-      font-size: 14.5px;
+      font-size: 15px;
       line-height: 1.55
     }
 
@@ -614,10 +616,11 @@
 
     .welcome h2 {
       margin: 0 0 12px;
-      font-size: clamp(26px, 3.6vw, 32px);
-      font-weight: 600;
-      letter-spacing: 0;
-      line-height: 1.2
+      font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+      font-size: clamp(30px, 4vw, 40px);
+      font-weight: 500;
+      letter-spacing: -.01em;
+      line-height: 1.15
     }
 
     .welcome .lead {
@@ -625,6 +628,12 @@
       max-width: 50ch;
       font-size: 16px;
       color: var(--ink-soft)
+    }
+
+    .folio {
+      margin: -20px 0 28px;
+      font-size: 13px;
+      color: var(--muted)
     }
 
     .starters {
@@ -639,11 +648,13 @@
       justify-content: space-between;
       gap: 16px;
       width: 100%;
-      padding: 13px 2px;
+      padding: 12px 2px;
+      border-top: 1px solid var(--line);
       text-align: left;
       font-size: 15px;
       color: var(--ink)
     }
+    .starters li:last-child .starter { border-bottom: 1px solid var(--line) }
 
     .starter .q {
       color: var(--ink-soft);
@@ -694,7 +705,11 @@
     }
 
     .box:focus-within {
-      box-shadow: 0 0 0 1px var(--line-2), var(--shadow)
+      box-shadow: 0 0 0 2px var(--accent), var(--shadow)
+    }
+
+    textarea:focus-visible {
+      outline: 0
     }
 
     textarea {
@@ -751,7 +766,7 @@
       display: flex;
       justify-content: flex-end;
       margin-top: 8px;
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--muted)
     }
 
@@ -913,8 +928,9 @@
       background: var(--panel);
       color: var(--ink);
       box-shadow: var(--shadow);
+      font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
       font-size: clamp(18px, 2.4vw, 21px);
-      line-height: 1.45
+      line-height: 1.5
     }
 
     .face>div {
@@ -1105,7 +1121,7 @@
     }
 
     .mcq-foot {
-      font-size: 13.5px;
+      font-size: 14px;
       color: var(--muted)
     }
 
@@ -1128,16 +1144,8 @@
 
     .btn.primary:hover:not(:disabled) {
       color: var(--user-ink);
-      background: #33404f;
+      background: var(--accent);
       text-decoration: none
-    }
-
-    [data-theme="dark"] .btn.primary:hover:not(:disabled) {
-      background: #dfe0dc
-    }
-
-    [data-theme="sepia"] .btn.primary:hover:not(:disabled) {
-      background: #4a3b2a
     }
 
     .btn.primary:disabled {
@@ -1259,7 +1267,6 @@
         </svg>
         <div class="title">
           <h1>Razgovor</h1>
-          <p>Odgovori se temelje na podacima iz tvojih knjiga.</p>
         </div>
       </div>
 
@@ -1287,13 +1294,12 @@
             </svg>
           </button>
           <div class="menu" id="menu" role="menu" aria-labelledby="menuBtn" hidden>
-            <div class="menu-label">Biblioteka</div>
             <button class="menu-item" id="indexBtn" type="button" role="menuitem">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
                 <path d="M4 21V5" />
               </svg>
-              <span><b>Indeksiraj knjige</b><small>Učitaj nove stranice u bazu</small></span>
+              <span><b>Indeksiraj knjige</b></span>
             </button>
             <button class="menu-item" id="createFlashCardsBtn" type="button" role="menuitem">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1301,13 +1307,13 @@
                 <path d="M7 4h11a2 2 0 0 1 2 2v9" />
                 <path d="M9.5 12.5h6M12.5 9.5v6" />
               </svg>
-              <span><b>Kreiraj kartice</b><small>Napravi pitanja iz knjiga</small></span>
+              <span><b>Kreiraj kartice</b></span>
             </button>
             <button class="menu-item danger" id="clearBtn" type="button" role="menuitem">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
               </svg>
-              <span><b>Obriši razgovor</b><small>Ukloni sve poruke</small></span>
+              <span><b>Obriši razgovor</b></span>
             </button>
           </div>
         </div>
@@ -1317,7 +1323,6 @@
     <main class="transcript" id="transcript" aria-label="Razgovor">
       <div class="welcome" id="welcome">
         <h2>Pitaj nešto iz svojih knjiga</h2>
-        <p class="lead">Odgovor se traži u indeksiranim stranicama, a ne na internetu.</p>
         <ul class="starters" id="prompts">
           <li>
             <button class="starter" type="button">
@@ -1365,7 +1370,6 @@
           </svg>
         </button>
       </div>
-      <div class="hint"><span><kbd>Enter</kbd> pošalji, <kbd>Shift</kbd> i <kbd>Enter</kbd> novi red</span></div>
     </footer>
   </div>
 
@@ -1382,18 +1386,17 @@
       <div class="card" id="card" tabindex="0" role="button" aria-pressed="false" aria-label="Okreni karticu (Space)">
         <div class="card-in">
           <div class="face">
-            <small>Pitanje</small>
+            
             <span class="fc-oblast" id="fcOblastFront"></span>
             <div id="fcFront"></div>
           </div>
           <div class="face back">
-            <small>Odgovor</small>
+            
             <span class="fc-oblast" id="fcOblastBack" aria-hidden="true"></span>
             <div id="fcBack"></div>
           </div>
         </div>
       </div>
-      <div class="flip-hint" id="fcFlipHint"><kbd>Space</kbd> okreni kartu</div>
       <div class="mcq" id="fcMcq" hidden>
         <div class="mcq-head">
           <span id="fcTip"></span>
@@ -1593,7 +1596,7 @@
 
       const who = document.createElement("div");
       who.className = "who";
-      who.textContent = role === "user" ? "Ti" : "Odgovor";
+      who.textContent = "";
 
       const bubble = document.createElement("div");
       bubble.className = "bubble";
@@ -1635,7 +1638,7 @@
 
       const who = document.createElement("div");
       who.className = "who";
-      who.textContent = "Greška";
+      who.textContent = "";
 
       const bubble = document.createElement("div");
       bubble.className = "bubble";

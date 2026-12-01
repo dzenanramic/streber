@@ -14,7 +14,8 @@ class BookService:
         )
 
     def list_books(self):
-        books = [b for b in self.route.iterdir() if b.is_file()]
+        routes = self.route if isinstance(self.route, (list, tuple)) else [self.route]
+        books = [b for r in routes for b in r.iterdir() if b.is_file()]
         return books
 
     def parse_books(self, books: list[Path]):
