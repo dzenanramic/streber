@@ -1,5 +1,8 @@
-from ..config import get_settings, Settings
+import json
+
 from openai import OpenAI
+
+from ..config import Settings, get_settings
 
 MASTER_PROMPT = """Ti si asistent koji odgovara na pitanja isključivo na osnovu dostavljenog konteksta.
 
@@ -42,7 +45,8 @@ PRAVILA:
 10. Ne ispravljaj stručne termine i ne prevodi. Tekst ostavi kako jeste, uključujući greške u kucanju.
 11. Ako opcije očigledno nedostaju ili su prekinute (npr. "..."), zadrži ono što postoji.
 
-IZLAZ: samo JSON niz.
+IZLAZ: samo JSON objekat oblika {"cards": [ {kartica}, ... ]}. Ne vraćaj go niz,
+ne dodaj objašnjenja ni markdown blokove.
 
 """
 
@@ -71,19 +75,44 @@ def get_response(context: str, question: str) -> str:
     return response.choices[0].message.content
 
 
-def get_flash_card_response(
-    questions: str,
-) -> str:
+def get_flash_card_response(text: str) -> str:
     response = client.chat.completions.create(
         model="deepseek-flash",
         messages=[
             {"role": "system", "content": MASTER_CARD_PROMPT},
             {
                 "role": "user",
-                "content": f"\nPitanja: {questions}",
+                "content": f"\nTekst: {text}",
             },
         ],
         temperature=0.2,
         response_format={"type": "json_object"},
     )
     return response.choices[0].message.content
+
+
+def parse_flash_card_payload(raw: str):
+    """Parsiraj LLM odgovor u {"cards": [...]}.
+
+    Tolerantno: prepoznaje i go niz (stari format) i objekat sa ključem
+    "cards". Baci ValueError ako se ne može parsirati — zoveoca preskače
+    taj chunk, ne ruši cijelu seriju.
+    """
+    if raw is None:
+        raise ValueError("LLM nije vratio odgovor")
+    text = raw.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"LLM odgovor nije validan JSON: {exc}") from exc
+    if isinstance(data, list):
+        return {"cards": data}
+    if isinstance(data, dict):
+        if isinstance(data.get("cards"), list):
+            return data
+        for value in data.values():
+            if isinstance(value, list):
+                return {"cards": value}
+    raise ValueError(f"Neočekivan oblik LLM odgovora: {type(data).__name__}")

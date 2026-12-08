@@ -254,6 +254,24 @@
       color: var(--muted)
     }
 
+    .subject-select {
+      height: 34px;
+      max-width: 150px;
+      padding: 0 8px;
+      border: 1px solid var(--line, #d8d8d8);
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      background: transparent;
+      cursor: pointer
+    }
+
+    .subject-select:hover {
+      background: var(--accent-soft);
+      color: var(--ink)
+    }
+
     .btn.loading svg {
       animation: spin 1s linear infinite
     }
@@ -806,6 +824,26 @@
       color: var(--ok)
     }
 
+    .job-progress {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(520px, calc(100vw - 32px));
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--card, #fff);
+      border: 1px solid var(--line, #e2e2e2);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+      z-index: 60
+    }
+
+    .job-label {
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin-bottom: 8px
+    }
+
     .toast.error {
       color: var(--err)
     }
@@ -1271,6 +1309,14 @@
       </div>
 
       <div class="actions">
+        <select class="subject-select" id="subjectSelect" aria-label="Predmet za kartice"
+          title="Predmet za kartice"></select>
+        <button class="btn icon-btn" id="addSubjectBtn" type="button" aria-label="Dodaj predmet"
+          title="Dodaj novi predmet">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
         <button class="btn" id="getFlashCardsBtn" type="button" title="Vježbaj kartice">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="7" width="13" height="11" rx="2" />
@@ -1375,6 +1421,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <div class="job-progress" id="jobProgress" hidden>
+    <div class="job-label" id="jobLabel" aria-live="polite"></div>
+    <div class="progress" role="progressbar" id="jobBarWrap" aria-label="Napredak zadatka" aria-valuemin="0"
+      aria-valuemax="100" aria-valuenow="0"><i id="jobBar"></i></div>
+  </div>
+
   <div class="overlay" id="overlay">
     <div class="modal" id="fcModal" role="dialog" aria-modal="true" aria-label="Kartice">
       <div class="fc-top">
@@ -1397,6 +1449,7 @@
           </div>
         </div>
       </div>
+      <div class="flip-hint" id="fcFlipHint">Pritisni <kbd>Space</kbd> za okretanje kartice</div>
       <div class="mcq" id="fcMcq" hidden>
         <div class="mcq-head">
           <span id="fcTip"></span>
@@ -1727,23 +1780,39 @@
       }
     }
 
+    /* Progress za duge zadatke (indeksiranje / kreiranje kartica) */
+    const jobProgress = $("jobProgress"), jobLabel = $("jobLabel"),
+      jobBar = $("jobBar"), jobBarWrap = $("jobBarWrap");
+
+    function showJob(label, done = 0, total = 0) {
+      jobProgress.hidden = false;
+      jobLabel.textContent = label;
+      const pct = total ? Math.round(done / total * 100) : 0;
+      jobBar.style.width = pct + "%";
+      jobBarWrap.setAttribute("aria-valuenow", String(pct));
+    }
+
+    function hideJob() { jobProgress.hidden = true; }
+
     /* Index */
     async function indexBooks() {
       if (busy) return;
       setMenu(false);
       setBusy(true);
       indexBtn.classList.add("loading");
-      toast("Indeksiranje je u toku…");
+      showJob("Indeksiranje knjiga je u toku…");
       try {
         const res = await fetch(API_BASE + "/books/");
-        if (!res.ok) throw new Error("Greška " + res.status + ": " + res.statusText);
+        if (!res.ok) throw new Error(await apiDetail(res));
         const data = await res.json();
-        toast("Indeksiranje završeno: " + (data.Status || "OK"), "ok");
+        showJob("Gotovo.", data.documents || 0, data.documents || 1);
+        toast(data.message || ("Indeksiranje završeno: " + (data.Status || "OK")), "ok");
       } catch (e) {
         toast(e.message || "Greška pri indeksiranju knjiga.", "error");
       } finally {
         indexBtn.classList.remove("loading");
         setBusy(false);
+        setTimeout(hideJob, 2500);
       }
     }
 
@@ -2018,44 +2087,139 @@
       if (lastFocus && document.contains(lastFocus)) lastFocus.focus(); else input.focus();
     }
 
-    /* Create: POST /flash-cards — backend generiše i snima kartice */
+    /* Predmeti: dropdown + dodavanje novog. Izabrani se pamti u localStorage. */
+    const subjectSelect = $("subjectSelect"), addSubjectBtn = $("addSubjectBtn");
+
+    function currentSubject() {
+      return (subjectSelect.value || "").trim();
+    }
+
+    async function apiDetail(res) {
+      try {
+        const data = await res.json();
+        if (data && typeof data.detail === "string") return data.detail;
+        if (data && Array.isArray(data.detail)) return data.detail.map((d) => d.msg).join("; ");
+      } catch { /* nije JSON */ }
+      return "Greška " + res.status + ": " + res.statusText;
+    }
+
+    async function loadSubjects() {
+      try {
+        const res = await fetch(API_BASE + "/flash-cards/subjects");
+        if (!res.ok) throw new Error(await apiDetail(res));
+        const list = await res.json();
+        const saved = localStorage.getItem("fcSubject") || "";
+        subjectSelect.innerHTML = "";
+        list.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.name;
+          opt.textContent = s.name + (s.ready ? "" : s.has_books ? " (bez kartica)" : " (bez knjiga)");
+          subjectSelect.appendChild(opt);
+        });
+        if (list.some((s) => s.name === saved)) subjectSelect.value = saved;
+        else if (list.length) subjectSelect.value = list[0].name;
+      } catch (e) {
+        toast("Greška pri učitavanju predmeta: " + e.message, "error");
+      }
+    }
+
+    subjectSelect.addEventListener("change", () => {
+      localStorage.setItem("fcSubject", currentSubject());
+    });
+
+    addSubjectBtn.onclick = async () => {
+      const name = prompt("Naziv novog predmeta (npr. anatomija):");
+      if (!name || !name.trim()) return;
+      try {
+        const res = await fetch(API_BASE + "/flash-cards/subjects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name.trim() }),
+        });
+        if (!res.ok) throw new Error(await apiDetail(res));
+        const data = await res.json();
+        await loadSubjects();
+        subjectSelect.value = data.name;
+        localStorage.setItem("fcSubject", data.name);
+        toast("Predmet '" + data.name + "' je dodat. Sada ubaci knjige u data/flash_cards/" + data.name + "/ i klikni 'Kreiraj kartice'.", "ok");
+      } catch (e) {
+        toast(e.message || "Greška pri dodavanju predmeta.", "error");
+      }
+    };
+
+    /* Create: POST /flash-cards/stream?subject=… — SSE stream, progress fajl po fajl */
     async function createFlashCards() {
       if (busy) return;
+      const subject = currentSubject();
+      if (!subject) { toast("Prvo izaberi ili dodaj predmet.", "error"); return; }
       setMenu(false);
       setBusy(true);
       createFlashBtn.classList.add("loading");
-      toast("Krećem s izradom pitanja…");
+      showJob("Krećem s izradom pitanja za predmet '" + subject + "'…");
       try {
-        const res = await fetch(API_BASE + "/flash-cards/", { method: "POST" });
-        if (!res.ok) throw new Error("Greška " + res.status + ": " + res.statusText);
-        const data = await res.json();
-        const raw = typeof data === "string" ? data
-          : Object.values(data || {}).find((v) => typeof v === "string") || "";
-        toast(raw ? "Kartice: " + raw.slice(0, 140) : "Kartice su kreirane.", "ok");
+        const res = await fetch(API_BASE + "/flash-cards/stream?subject=" + encodeURIComponent(subject), { method: "POST" });
+        if (!res.ok) throw new Error(await apiDetail(res));
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "", done = null;
+        while (true) {
+          const { value, done: streamDone } = await reader.read();
+          if (streamDone) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+          for (const line of lines) {
+            if (!line.startsWith("data:")) continue;
+            let ev;
+            try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
+            if (ev.event === "start") {
+              showJob(`Pronađeno ${ev.total_files} fajlova. Počinjem…`, 0, ev.total_files);
+            } else if (ev.event === "file") {
+              showJob(`Fajl ${ev.index}/${ev.total}: ${ev.file} — ${ev.stage}…`, ev.index - 1, ev.total);
+            } else if (ev.event === "file_done") {
+              const extra = ev.status === "done"
+                ? `+${ev.file_created} kartica`
+                : `greška: ${ev.error}`;
+              showJob(`Fajl ${ev.index}/${ev.total}: ${ev.file} — ${extra} (ukupno ${ev.created})`,
+                ev.index, ev.total);
+            } else if (ev.event === "done") {
+              done = ev;
+            }
+          }
+        }
+        if (done) {
+          showJob("Gotovo.", done.total_files, done.total_files);
+          toast("✅ " + done.message, done.errors.length ? "" : "ok");
+          if (done.errors.length) toast("Greške: " + done.errors.join(" | ").slice(0, 200), "error");
+        } else {
+          toast("Kartice su kreirane.", "ok");
+        }
+        await loadSubjects();
       } catch (e) {
         toast(e.message || "Greška pri kreiranju kartica.", "error");
       } finally {
         createFlashBtn.classList.remove("loading");
         setBusy(false);
+        setTimeout(hideJob, 4000);
       }
     }
 
-    /* Get: GET /flash-cards — dohvati sačuvane kartice i prikaži ih u modalu */
+    /* Get: GET /flash-cards?subject=… — dohvati sačuvane kartice i prikaži ih u modalu */
     async function getFlashCards() {
       if (busy) return;
+      const subject = currentSubject();
+      if (!subject) { toast("Prvo izaberi ili dodaj predmet.", "error"); return; }
       setBusy(true);
       getFlashBtn.classList.add("loading");
       try {
-        const res = await fetch(API_BASE + "/flash-cards/?subject=patologija");
-        if (!res.ok) throw new Error("Greška " + res.status + ": " + res.statusText);
+        const res = await fetch(API_BASE + "/flash-cards/?subject=" + encodeURIComponent(subject));
+        if (!res.ok) throw new Error(await apiDetail(res));
         const data = await res.json();
         cards = normalizeCards(data);
         if (cards.length) {
           idx = 0; resetCards(); showCard(); openCards();
         } else {
-          const raw = typeof data === "string" ? data
-            : Object.values(data || {}).find((v) => typeof v === "string") || "";
-          toast(raw ? "Kartice: " + raw.slice(0, 140) : "Nema sačuvanih kartica. Prvo kreiraj kartice.", "error");
+          toast("Nema sačuvanih kartica za predmet '" + subject + "'. Prvo klikni 'Kreiraj kartice'.", "error");
         }
       } catch (e) {
         toast(e.message || "Greška pri dohvaćanju kartica.", "error");
@@ -2115,5 +2279,6 @@
     }));
 
     restore();
+    loadSubjects();
     input.focus();
   </script>

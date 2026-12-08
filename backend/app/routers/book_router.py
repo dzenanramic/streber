@@ -14,6 +14,12 @@ def list_book_files(
     files = service.list_books()
     logger.info("Indexing %d book file(s): %s", len(files), [b.name for b in files])
 
-    index = service.index_books(files)
-    logger.info("Index built: %s", index)
-    return {"Status": "Success"}
+    index, documents = service.index_books(files)
+    logger.info("Index built: %s (%d dokumenata)", index, len(documents))
+    return {
+        "Status": "Success",
+        "files": len(files),
+        "documents": len(documents),
+        "file_names": [f.name for f in files],
+        "message": f"Uspješno indeksirano {len(documents)} knjiga iz {len(files)} fajlova.",
+    }

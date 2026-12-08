@@ -42,4 +42,5 @@ class BookService:
 
     def index_books(self, books: list[Path]):
         documents = self.parse_books(books)
-        return self.vector_repository.create_index(documents)
+        index = self.vector_repository.create_index(documents)
+        return index, documents
