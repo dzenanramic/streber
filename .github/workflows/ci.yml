@@ -1,0 +1,12 @@
+name: CI
+on: [push,pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv run ruff check app tests
+      - run: uv run pytest tests/ -v
+        env: {DEEPSEEK_API_KEY: test, TYPESAFE_API_KEY: test, OPEN_API_KEY: test, POSTGRES_PASSWORD: test, POSTGRES_DB: test}

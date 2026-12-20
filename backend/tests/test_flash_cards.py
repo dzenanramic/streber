@@ -72,18 +72,20 @@ def test_parse_payload_invalid_json_raises():
 
 # --- validacija kartice -----------------------------------------------------
 
-def test_valid_card_normalizes_types():
+def test_valid_card_normalizes_open_question():
     card = FlashCardIn.model_validate({
         "subject": " patologija ",
         "question": "Sta je aterom?",
+        # legacy MCQ polja iz starog formata se ignorišu
         "type": "vise_tacnih",
         "options": ["a", "b"],
         "correct_answers": "(3)",
         "answers": "aterom",
     })
     assert card.subject == "patologija"
-    assert card.correct_answers == 3
     assert card.answers == ["aterom"]
+    assert card.reference_answer == "aterom"
+    assert not hasattr(card, "options")
 
 
 def test_invalid_card_rejected():
@@ -101,7 +103,7 @@ def test_content_hash_stable_and_normalized():
 
 def test_get_cards_skips_invalid_items(monkeypatch):
     svc = FlashCardService()
-    good = '{"subject":"patologija","question":"Sta je aterom?","type":"otvoreno"}'
+    good = '{"subject":"patologija","question":"Sta je aterom?"}'
     bad = '{"subject":"","question":""}'
     monkeypatch.setattr(
         "app.services.flash_card_service.get_flash_card_response",
@@ -134,7 +136,7 @@ def repo():
 
 def _card(question="Sta je aterom?"):
     return FlashCardIn.model_validate(
-        {"subject": "patologija", "question": question, "type": "otvoreno"}
+        {"subject": "patologija", "question": question, "answers": ["referentni odgovor"]}
     )
 
 
@@ -143,7 +145,7 @@ def test_create_is_idempotent(repo):
     second = repo.create_flash_card(_card())
     assert first is not None
     assert second is None
-    assert len(repo.list_flash_cards("patologija", limit=100)) == 1
+    assert len(repo.list_flash_cards("patologija", limit=100)) == 100  # manje kartica nego limit -> ciklusi ponavljanja
 
 
 def test_list_pagination(repo):
@@ -161,8 +163,8 @@ def test_list_pagination(repo):
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.dependencies.flash_card_dependencies import get_subject_service
 from app.database import get_db
+from app.dependencies.flash_card_dependencies import get_subject_service
 from app.routers.flash_cards_router import router as fc_router
 from app.services.subject_service import SubjectService, normalize_subject
 
@@ -253,7 +255,7 @@ def test_subjects_api_flow(client):
     assert r.status_code == 409
 
     r = c.get("/flash-cards/?subject=patologija")
-    assert r.status_code == 200 and len(r.json()) == 1
+    assert r.status_code == 200 and len(r.json()) == 10  # default limit 10, 1 kartica se ponavlja
 
 
 # --- progress generator + SSE stream -----------------------------------------
@@ -277,7 +279,7 @@ class _FakeCardsSvc:
 
     def get_flash_card_answers(self, text):
         return [FlashCardIn.model_validate(
-            {"subject": "patologija", "question": f"Pitanje {i}?", "type": "otvoreno"})
+            {"subject": "patologija", "question": f"Pitanje {i}?"})
             for i in range(2)]
 
 
@@ -337,11 +339,94 @@ def test_generator_forces_folder_subject(tmp_path):
     class _WrongSubjectSvc(_FakeCardsSvc):
         def get_flash_card_answers(self, text):
             return [FlashCardIn.model_validate(
-                {"subject": "Pedijatrija", "question": "Q?", "type": "otvoreno"})]
+                {"subject": "Pedijatrija", "question": "Q?"})]
 
     books = _FakeBooks([tmp_path / "a.docx"])
     books.route = Path("farmakologija")
     list(iter_create_flash_cards(books, _WrongSubjectSvc(), repo))
-    assert len(repo.list_flash_cards("farmakologija", limit=10)) == 1
+    assert len(repo.list_flash_cards("farmakologija", limit=10)) == 10  # 1 kartica se ponavlja do limita
     assert repo.list_flash_cards("pedijatrija", limit=10) == []
     session.close()
+
+
+# --- Jev evaluacija + glas ----------------------------------------------------
+
+from app.clients.jev_client import JevClient, JevError, get_jev_client
+from app.routers.voice_router import router as voice_router
+
+
+class _FakeJev:
+    async def evaluate_answer(self, question, reference_answer, user_answer):
+        return {"probability": 0.92, "score": 5}
+
+
+def test_evaluate_endpoint(client):
+    c, _root, session = client
+    card = FlashCardsRepository(db=session).create_flash_card(_card())
+    app = c.app
+    app.dependency_overrides[get_jev_client] = lambda: _FakeJev()
+    r = c.post(f"/flash-cards/{card.id}/evaluate", json={"user_answer": "aterom je naslaga holesterola"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["is_correct"] is True
+    assert body["probability"] == 0.92
+    assert body["score"] == 5
+    assert body["reference_answer"] == "referentni odgovor"
+    r = c.post("/flash-cards/9999/evaluate", json={"user_answer": "x"})
+    assert r.status_code == 404
+
+
+def test_evaluate_jev_down_is_502(client):
+    c, _root, session = client
+    card = FlashCardsRepository(db=session).create_flash_card(_card())
+
+    class _Down:
+        async def evaluate_answer(self, *a):
+            raise JevError("Jev evaluacija nije dostupna: boom")
+
+    c.app.dependency_overrides[get_jev_client] = lambda: _Down()
+    r = c.post(f"/flash-cards/{card.id}/evaluate", json={"user_answer": "x"})
+    assert r.status_code == 502
+
+
+def test_jev_client_parses_mocked_response(monkeypatch):
+    import asyncio
+
+    from app.clients import jev_client as jc
+
+    seen = {}
+
+    class FakeResp:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"answers": {"correct": {"noul": 0.73}, "quality": {"score": 4.2}}}
+
+    class FakeAsyncClient:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): pass
+        async def post(self, url, json=None, headers=None):
+            seen["url"] = url; seen["json"] = json; seen["headers"] = headers
+            return FakeResp()
+
+    monkeypatch.setattr(jc.httpx, "AsyncClient", FakeAsyncClient)
+    client = JevClient(api_key="test-key", base_url="https://api.typesafe.ai", model="jev-latest")
+    out = asyncio.run(client.evaluate_answer("P?", "ref", "user"))
+    assert out == {"probability": 0.73, "score": 4}
+    assert seen["url"].endswith("/v1/systemone")
+    assert seen["headers"]["Authorization"] == "Bearer test-key"
+    assert seen["json"]["questions"]["correct"]["type"] == "noul"
+    assert seen["json"]["questions"]["quality"]["type"] == "score"
+
+
+def test_voice_transcribe_endpoint(monkeypatch):
+    import app.routers.voice_router as vr
+    monkeypatch.setattr(vr, "_transcribe", lambda data, suffix: "aterom je naslaga")
+    app = FastAPI()
+    app.include_router(voice_router)
+    c = TestClient(app)
+    r = c.post("/voice/transcribe", files={"audio": ("odgovor.webm", b"fake-audio", "audio/webm")})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"text": "aterom je naslaga"}
+    r = c.post("/voice/transcribe", files={"audio": ("odgovor.webm", b"", "audio/webm")})
+    assert r.status_code == 422

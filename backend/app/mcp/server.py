@@ -3,8 +3,8 @@ from mcp.server.mcpserver import MCPServer
 from ..config import get_settings
 from ..dependencies.book_dependencies import BOOK_ROUTE
 from ..dependencies.embed_dependencies import get_embed_model
-from ..services.book_service import BookService
 from ..logging_config import get_logger
+from ..services.book_service import BookService
 from ..services.question_service import QuestionService
 
 logger = get_logger(__name__)
@@ -40,5 +40,5 @@ def ask_question(question: str) -> str:
 
 @server.tool()
 def list_books() -> list[str]:
-    """Vraća listu naziva knjiga dostupnih u folderu data/book."""
+    """Vraća listu naziva knjiga dostupnih u folderu data/books."""
     return [b.name for b in _book_service().list_books()]

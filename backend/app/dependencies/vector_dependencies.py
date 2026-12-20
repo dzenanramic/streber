@@ -1,7 +1,7 @@
 from fastapi import Depends
 
-from ..repository.book_repository import BookRepository
 from ..config import get_settings
+from ..repository.book_repository import BookRepository
 from .embed_dependencies import get_embed_model
 
 

@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, Body, Depends, Query
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
+from ..clients.jev_client import JevClient, JevError, get_jev_client
+from ..config import get_settings
 from ..database import get_db
 from ..dependencies.flash_card_dependencies import (
     get_flash_card_services,
@@ -11,9 +13,16 @@ from ..dependencies.flash_card_dependencies import (
 )
 from ..logging_config import get_logger
 from ..repository.flash_cards_repository import FlashCardsRepository
-from ..services.book_service import BookService
+from ..schemas.flash_cards_schema import (
+    EvaluateAnswerIn,
+    EvaluateAnswerOut,
+    FlashCardOut,
+    FlashCardUpdate,
+)
+from ..services.book_service import BookService, UploadRejected, save_uploaded_book
 from ..services.flash_card_service import FlashCardService
-from ..services.subject_service import SubjectService
+from ..services.fsrs_service import apply_rating, rating_from
+from ..services.subject_service import SubjectService, normalize_subject
 
 logger = get_logger(__name__)
 
@@ -50,6 +59,47 @@ def create_subject(
     knjige i klikne 'Kreiraj kartice'."""
     name = (payload or {}).get("name") or (payload or {}).get("subject") or ""
     return subject_service.create_subject(name)
+
+
+def _subject_folder(subject_service, subject):
+    name = normalize_subject(subject)
+    if not name or not subject_service.folder(name).exists():
+        raise HTTPException(404, detail=f"Predmet '{name}' ne postoji. Prvo ga dodaj.")
+    return name, subject_service.folder(name)
+
+
+@router.get("/subjects/{subject}/files")
+def list_subject_files(subject: str, subject_service: SubjectService = Depends(get_subject_service)):
+    name, folder = _subject_folder(subject_service, subject)
+    return {"subject": name, "files": [
+        {"file_name": f.name, "file_path": str(f), "suffix": f.suffix, "size_bytes": f.stat().st_size}
+        for f in sorted(folder.iterdir()) if f.is_file()]}
+
+
+@router.post("/subjects/{subject}/files", status_code=201)
+async def upload_subject_files(subject: str, files: list[UploadFile] = File(...),
+                               subject_service: SubjectService = Depends(get_subject_service),
+                               settings=Depends(get_settings), db=Depends(get_db)):
+    name, folder = _subject_folder(subject_service, subject)
+    limit = getattr(settings, "max_upload_bytes", None) or settings.max_book_bytes
+    allowed = tuple(e.lower() for e in settings.allowed_book_extensions) if getattr(settings, "allowed_book_extensions", None) else (".pdf", ".docx")
+    results = []
+    for upload in files:
+        try:
+            results.append(await save_uploaded_book(upload, folder, limit, allowed=allowed, db=db, subject=name, roots=[folder]))
+        except UploadRejected as e:
+            raise HTTPException(e.status_code, e.detail) from e
+    return {"subject": name, "uploaded": results, "count": len(results)}
+
+
+@router.delete("/subjects/{subject}/files/{filename}")
+def delete_subject_file(subject: str, filename: str, subject_service: SubjectService = Depends(get_subject_service)):
+    name, folder = _subject_folder(subject_service, subject)
+    cand = (folder / Path(filename).name).resolve()
+    if cand.parent != folder.resolve() or not cand.is_file():
+        raise HTTPException(404, detail="Fajl nije pronađen.")
+    cand.unlink()
+    return {"deleted": cand.name, "subject": name}
 
 
 def iter_create_flash_cards(book_service, flash_card_service, repo):
@@ -159,7 +209,7 @@ def create_flash_cards_stream(
     )
 
 
-@router.get("/")
+@router.get("/", response_model=list[FlashCardOut])
 def get_cards(
     subject: str = Query(..., min_length=1, description="Naziv predmeta"),
     limit: int = Query(10, ge=1, le=100),
@@ -178,3 +228,44 @@ def get_cards(
     return flash_card_repository.list_flash_cards(
         subject=name, limit=limit, offset=offset, shuffle=shuffle
     )
+
+
+@router.get("/due", response_model=list[FlashCardOut])
+def due_cards(subject: str|None=Query(None), limit:int=Query(20,ge=1,le=200), db=Depends(get_db)):
+    return FlashCardsRepository(db=db).due_flash_cards(subject=subject,limit=limit)
+@router.get("/stats")
+def card_stats(subject: str|None=Query(None), db=Depends(get_db)):
+    return FlashCardsRepository(db=db).stats(subject=subject)
+@router.put("/{card_id}", response_model=FlashCardOut)
+def update_card(card_id:int, payload:FlashCardUpdate, db=Depends(get_db)):
+    repo=FlashCardsRepository(db=db); card=repo.get_flash_card(card_id)
+    if card is None: raise HTTPException(404,"Kartica nije pronađena")
+    return repo.update_flash_card(card, subject=payload.subject, question=payload.question, answers=payload.answers)
+@router.delete("/{card_id}", status_code=204)
+def delete_card(card_id:int, db=Depends(get_db)):
+    repo=FlashCardsRepository(db=db); card=repo.get_flash_card(card_id)
+    if card is None: raise HTTPException(404,"Kartica nije pronađena")
+    repo.delete_flash_card(card)
+@router.post("/{card_id}/evaluate", response_model=EvaluateAnswerOut)
+async def evaluate_answer(
+    card_id: int,
+    payload: EvaluateAnswerIn,
+    jev: JevClient = Depends(get_jev_client),
+    db=Depends(get_db),
+):
+    """Ocijeni korisnikov odgovor (Jev) i vrati referentni odgovor."""
+    repo = FlashCardsRepository(db=db)
+    card = repo.get_flash_card(card_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="Kartica nije pronađena")
+    reference = card.answers[0] if card.answers else ""
+    try:
+        result = await jev.evaluate_answer(card.question, reference, payload.user_answer)
+    except JevError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    probability = result["probability"]; score=result.get("score")
+    rating=rating_from(probability, score)
+    try: apply_rating(card, rating, retention=get_settings().fsrs_desired_retention)
+    except Exception: logger.exception("FSRS scheduling failed for card %s",card_id)
+    repo.add_review_log(card_id=card.id, rating=rating, user_answer=payload.user_answer, probability=float(probability), score=int(score) if score is not None else None)
+    return EvaluateAnswerOut(is_correct=probability>=0.5, probability=probability, score=score, reference_answer=reference, rating=rating, due_at=card.due_at.isoformat() if card.due_at else None, state=card.state, reps=card.reps)

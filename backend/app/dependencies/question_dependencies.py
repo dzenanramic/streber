@@ -1,6 +1,7 @@
-from ..services.question_service import QuestionService
 from fastapi import Depends
+
 from ..config import get_settings
+from ..services.question_service import QuestionService
 from .embed_dependencies import get_embed_model
 
 

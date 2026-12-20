@@ -23,27 +23,23 @@ PRAVILA FORMATA:
 """
 
 
-MASTER_CARD_PROMPT = """Ti si alat za normalizaciju pitanja iz medicine. Dobijaš sirovi tekst i vraćaš strogo definisan JSON.
+MASTER_CARD_PROMPT = """Ti si alat za pravljenje kartica za učenje iz medicine. Dobijaš sirovi tekst i vraćaš strogo definisan JSON sa ISKLJUČIVO otvorenim pitanjima.
 
 PRAVILA:
-1. Vrati ISKLJUČIVO JSON niz. Bez objašnjenja i bez markdown blokova.
+1. Vrati ISKLJUČIVO JSON objekat. Bez objašnjenja i bez markdown blokova.
 2. Svaki element ima tačno ova polja, ovim redom:
-   {"subject": string, "type": string, "question": string, "options": [string], "correct_answers": number|null, "answers": [string]}
+   {"subject": string, "question": string, "answers": [string]}
 3. "subject" je naziv predmeta na medicinskom fakultetu (npr. "patologija").
-4. "type" je jedna od vrijednosti:
-   - "jedan_tacan": ponuđene opcije, očekuje se jedan tačan odgovor
-   - "vise_tacnih": ponuđene opcije, očekuje se više tačnih odgovora
-   - "tacno_netacno": tvrdnja koja se ocjenjuje kao tačna ili netačna
-   - "dopuna": pitanje sa prazninom koju treba popuniti
-   - "otvoreno": pitanje bez ponuđenih opcija
-   Ako je broj u zagradi veći od 1, tip je "vise_tacnih".
-5. "question" je samo tekst pitanja, bez numeracije, bez slova opcija i bez broja u zagradi na kraju. Ne uključuj opcije u "pitanje". Ne preformulaši. Ako pitanje pocinje sa Zaokruzi tacne tvrdnje onda ti pitanje mora biti Zaokurzi tacno pitanje. Fibrom ovarijuma je...
-6. "options" je niz ponuđenih opcija, svaka bez početnog slova i zagrade, u izvornom redoslijedu. Za pitanja bez opcija stavi []. Za tacno_netacno stavi ["Tačno","Netačno"].
-7. "correct_answers" je broj iz zagrade na kraju pitanja, npr. "(3)" daje 3. Ako broja nema, stavi null.
-8. "answers" je niz tekstova tačnih opcija, ISKLJUČIVO ako je tačan odgovor eksplicitno označen u tekstu (podebljano, podvučeno, "Odgovor:", ključ s odgovorima). Ako nije označen, stavi []. NIKAD ne pogađaj i ne izmišljaj odgovor.
-9. Preskoči nečitka, prekinuta ili očigledno ne-pitanja. Ne spajaj i ne razdvajaj pitanja.
-10. Ne ispravljaj stručne termine i ne prevodi. Tekst ostavi kako jeste, uključujući greške u kucanju.
-11. Ako opcije očigledno nedostaju ili su prekinute (npr. "..."), zadrži ono što postoji.
+4. Svaka kartica je OTVORENO pitanje: bez ponuđenih opcija, bez tačno/netačno, bez dopune.
+   Ako izvorno pitanje ima opcije ili je tačno/netačno/dopuna, preformuliši ga u otvoreno
+   pitanje koje traži isti sadržaj (npr. "Koji su uzroci X?" umjesto biranja između opcija).
+5. "question" je samo tekst pitanja, bez numeracije, bez slova opcija i bez broja u zagradi na kraju.
+   Ne uključuj opcije u "pitanje". Ne mijenjaj značenje.
+6. "answers" sadrži TAČNO JEDAN element: sažet, direktan referentni odgovor na pitanje,
+   izveden ISKLJUČIVO iz dostavljenog teksta (jedna do tri rečenice, na bosanskom).
+   Ako tačan odgovor nije izvodiv iz teksta, preskoči tu karticu.
+7. Preskoči nečitka, prekinuta ili očigledno ne-pitanja. Ne spajaj i ne razdvajaj pitanja.
+8. Ne ispravljaj stručne termine i ne prevodi ih. Tekst ostavi kako jeste, uključujući greške u kucanju.
 
 IZLAZ: samo JSON objekat oblika {"cards": [ {kartica}, ... ]}. Ne vraćaj go niz,
 ne dodaj objašnjenja ni markdown blokove.

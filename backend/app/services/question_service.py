@@ -1,9 +1,10 @@
-from ..config import Settings
-from ..repository.book_repository import BookRepository
 from llama_index.core import VectorStoreIndex
+
 from ..clients.deepseek_client import get_response
-from ..models.question_model import RetrievedChunk
+from ..config import Settings
 from ..logging_config import get_logger
+from ..models.question_model import RetrievedChunk
+from ..repository.book_repository import BookRepository
 
 logger = get_logger(__name__)
 
@@ -41,7 +42,7 @@ class QuestionService:
             )
         return chunks
 
-    def get_answers(self, question, top_k: int = 10):
+    def get_answer_with_sources(self, question, top_k: int = 10):
         chunks = self.retrieve(question, top_k=top_k)
 
         content = []
@@ -50,4 +51,7 @@ class QuestionService:
 
         context_str = "\n\n".join(content)
         ai_response = get_response(context=context_str, question=question)
-        return ai_response
+        sources=[{"file_name":c.file_name,"file_path":(c.metadata or {}).get("file_path"),"score":c.score,"text":c.text[:500]} for c in chunks]
+        return {"answer": ai_response, "sources": sources}
+    def get_answers(self, question, top_k: int = 10):
+        return self.get_answer_with_sources(question, top_k=top_k)["answer"]

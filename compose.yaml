@@ -1,31 +1,11 @@
+# Default: shared cloud DB (Neon) via DATABASE_URL in backend/.env.
+# For a fully local/private Postgres use: docker compose -f compose.yaml -f compose.local.yaml up -d --build
 services:
-  db:
-    image: pgvector/pgvector:pg17
-    env_file:
-      - ./backend/.env
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   backend:
     build: ./backend
-    depends_on:
-      db:
-        condition: service_healthy
     env_file:
       - ./backend/.env
-    environment:
-      POSTGRES_HOST: db
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./backend/data:/app/data
-
-volumes:
-  postgres_data:

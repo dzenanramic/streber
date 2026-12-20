@@ -278,6 +278,11 @@
       text-transform: capitalize
     }
 
+    .fc-limit-wrap { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted) }
+    .fc-limit-select { padding-right:28px; max-width:110px }
+    .fc-limit-custom { width:64px; height:36px; padding:0 8px; border:1px solid var(--line-2); border-radius:8px; background:var(--panel); color:var(--ink); font:inherit; font-size:14px }
+    .fc-limit-custom[hidden] { display:none }
+
     .btn.loading svg {
       animation: spin 1s linear infinite
     }
@@ -828,7 +833,8 @@
       flex-direction: column;
       gap: 14px;
       color: var(--overlay-ink);
-      animation: modalIn .24s var(--ease)
+      animation: modalIn .24s var(--ease);
+      overflow-y: auto
     }
 
     @keyframes modalIn {
@@ -876,100 +882,27 @@
       transition: width .3s var(--ease)
     }
 
-    .card {
-      perspective: 1400px;
-      height: min(340px, 44vh);
-      min-height: 240px
+    .fc-question-box {
+      display:flex; flex-direction:column; justify-content:center; gap:10px;
+      min-height:180px; max-height:44vh; overflow-y:auto; overscroll-behavior:contain;
+      padding:36px 28px 24px; border-radius:16px; text-align:center; position:relative;
+      background:var(--panel); color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow);
+      font-family:var(--serif); font-size:clamp(18px,2.4vw,21px); line-height:1.5
     }
-
-    .card-in {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transition: transform .55s var(--ease);
-      transform-style: preserve-3d
+    .fc-question-box p { margin:.3em 0 }
+    .fc-oblast {
+      position:absolute; top:12px; right:18px; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      font-family:var(--sans); font-size:13px; font-weight:500; color:var(--accent-ink)
     }
-
-    .card.flip .card-in {
-      transform: rotateY(180deg)
+    .fc-reference-box {
+      padding:20px 22px; border-radius:16px; background:var(--accent-soft); color:var(--ink);
+      border:1px solid var(--line); font-size:15px; line-height:1.55
     }
-
-    .face {
-      position: absolute;
-      inset: 0;
-      -webkit-backface-visibility: hidden;
-      backface-visibility: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      padding: 44px 32px 32px;
-      border-radius: 16px;
-      text-align: center;
-      overflow: auto;
-      overscroll-behavior: contain;
-      background: var(--panel);
-      color: var(--ink);
-      border: 1px solid var(--line);
-      box-shadow: var(--shadow);
-      font-family: var(--serif);
-      font-size: clamp(18px, 2.4vw, 21px);
-      line-height: 1.5
-    }
-
-    .face>div {
-      max-width: 100%
-    }
-
-    .face p {
-      margin: .3em 0
-    }
-
-    .face small {
-      position: absolute;
-      top: 14px;
-      left: 18px;
-      font-size: 12.5px;
-      color: var(--muted)
-    }
-
-    .face .fc-oblast {
-      position: absolute;
-      top: 12px;
-      right: 18px;
-      max-width: 55%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--accent-ink)
-    }
-
-    .face.back {
-      transform: rotateY(180deg);
-      background: var(--accent-soft)
-    }
-
-    .face .fc-empty {
-      font-size: 15px;
-      color: var(--muted)
-    }
-
-    .flip-hint {
-      display: flex;
-      justify-content: center;
-      font-size: 12.5px;
-      color: var(--overlay-muted)
-    }
-
-    .flip-hint kbd {
-      border-color: var(--overlay-muted);
-      background: transparent;
-      color: var(--overlay-ink);
-      margin-right: 4px
-    }
+    .fc-reference-box[hidden] { display:none }
+    .fc-reference-box h3 { margin:0 0 8px; font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-ink) }
+    .fc-reference-box p { margin:.3em 0 }
+    .fc-reference-box .fc-empty { color:var(--muted) }
+    .fc-verdict-empty { color:var(--muted) }
 
     .fc-nav {
       display: flex;
@@ -1004,7 +937,7 @@
       display: none
     }
 
-    .mcq {
+    .fc-answer-box {
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -1018,25 +951,18 @@
       min-height: 0
     }
 
-    .mcq[hidden] {
+    .fc-answer-box[hidden] {
       display: none
     }
 
-    .mcq-head {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      font-size: 13px;
-      color: var(--muted)
-    }
 
-    .mcq-q {
+    .fc-answer-q {
       font-size: clamp(17px, 2.2vw, 19px);
       font-weight: 600;
       line-height: 1.4
     }
 
-    .mcq-opts {
+    .fc-answer-opts {
       list-style: none;
       margin: 0;
       padding: 0;
@@ -1088,10 +1014,36 @@
     }
 
 
-    .mcq-foot {
+    .fc-answer-foot {
       font-size: 13.5px;
       color: var(--muted)
     }
+
+    .fc-answer-input-row { display:flex; gap:8px; align-items:flex-start }
+    .fc-answer-input-row .fc-user-answer { flex:1; min-width:0 }
+    .fc-answer-input-row #fcRecord { flex-shrink:0 }
+    .fc-record-info { display:block; margin-top:6px; font-size:13px; color:var(--muted); min-height:1.2em }
+    .fc-nav-left, .fc-nav-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+    .fc-nav-right { margin-left:auto }
+    .fc-user-answer {
+      width:100%; height:36px; max-height:132px; overflow-y:auto;
+      padding:7px 12px; border-radius:8px; border:1px solid var(--line-2);
+      background:var(--panel); color:var(--ink); font:inherit; font-size:15px; line-height:1.4; resize:none
+    }
+    .fc-user-answer:focus { outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent) }
+    #fcRecord.is-recording { color:var(--err); border-color:var(--err); background:var(--err-tint) }
+    #fcRecord .rec-dot { width:9px; height:9px; border-radius:50%; background:var(--err); display:none; flex-shrink:0 }
+    #fcRecord.is-recording .rec-dot { display:inline-block; animation:fcPulse 1.2s ease-in-out infinite }
+    @keyframes fcPulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+    .fc-verdict { padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font-size:14.5px; line-height:1.55 }
+    .fc-verdict[hidden] { display:none }
+    .fc-verdict-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px }
+    .fc-verdict-score { font-weight:700; padding:2px 10px; border-radius:999px; font-size:13px }
+    .fc-verdict-score.score-high { background:var(--ok-tint); color:var(--ok) }
+    .fc-verdict-score.score-mid { background:var(--code-bg); color:var(--ink-soft) }
+    .fc-verdict-score.score-low { background:var(--err-tint); color:var(--err) }
+    .fc-verdict-ref { color:var(--ink-soft) }
+    .fc-verdict-ref p { margin:.3em 0 }
 
 
 
@@ -1227,6 +1179,24 @@
       flex-shrink: 0
     }
 
+    .fc-launch {
+      width: min(560px, 100%);
+      margin: 16px auto 0;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 15px
+    }
+    .fc-launch[hidden] { display:none }
+    .fc-launch .fc-limit-wrap { font-size:15px; color:var(--ink) }
+
     @media (max-width:640px) {
       .wrap {
         padding: 0 16px
@@ -1266,35 +1236,9 @@
         padding: 12px
       }
 
-      .modal.is-mcq .fc-nav {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        grid-auto-flow: dense;
-        gap: 8px
-      }
-
-      .modal.is-mcq .fc-nav .spacer {
-        display: none
-      }
-
-      .modal.is-mcq .fc-nav #fcPrev {
-        grid-column: 1;
-        grid-row: 1
-      }
-
-      .modal.is-mcq .fc-nav .fc-next,
-      .modal.is-mcq .fc-nav #fcNewSeries {
-        grid-column: 2;
-        grid-row: 1;
-        margin-left: 0
-      }
-
-      .modal.is-mcq .fc-nav .mcq-foot {
-        display: block;
-        grid-column: 1/-1;
-        grid-row: 3;
-        padding: 2px 0 0
-      }
+      .modal.is-open-question .fc-nav { flex-wrap:wrap }
+      .modal.is-open-question .fc-nav .spacer { display:none }
+      .modal.is-open-question .fc-nav .fc-answer-foot { width:100%; padding:2px 0 0 }
 
       .home h2 {
         font-size: 34px
@@ -1331,9 +1275,6 @@
         transform: none !important
       }
 
-      .card-in {
-        transform-style: flat
-      }
     }
   </style>
 </head>
@@ -1357,14 +1298,6 @@
       <div class="actions">
         <select class="subject-select" id="subjectSelect" aria-label="Predmet za kartice"
           title="Predmet za kartice"></select>
-        <button class="btn" id="getFlashCardsBtn" type="button" title="Vježbaj kartice">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="7" width="13" height="11" rx="2" />
-            <path d="M7 4h11a2 2 0 0 1 2 2v9" />
-          </svg>
-          <span>Kartice</span>
-        </button>
-
         <button class="btn icon-btn" id="themeBtn" type="button" aria-label="Promijeni temu" title="Promijeni temu">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
@@ -1386,12 +1319,9 @@
               </svg>
               <span><b>Dodaj predmet</b></span>
             </button>
-            <button class="menu-item" id="indexBtn" type="button" role="menuitem">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
-                <path d="M4 21V5" />
-              </svg>
-              <span><b>Indeksiraj knjige</b></span>
+            <button class="menu-item" id="uploadBtn" type="button" role="menuitem">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span><b>Otpremi knjige</b><small>PDF / DOCX, do 50 MB</small></span>
             </button>
             <button class="menu-item" id="createFlashCardsBtn" type="button" role="menuitem">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1424,7 +1354,7 @@
 
 
         </button>
-        <button class="home-card" id="homeCardsBtn" type="button">
+        <button class="home-card" id="homeCardsBtn" type="button" aria-expanded="false" aria-controls="fcLaunch">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="7" width="13" height="11" rx="2" />
             <path d="M7 4h11a2 2 0 0 1 2 2v9" />
@@ -1433,6 +1363,18 @@
 
 
         </button>
+      </div>
+      <div class="fc-launch" id="fcLaunch" hidden>
+        <label class="fc-limit-wrap" for="fcLimit">Broj kartica:
+          <select class="subject-select fc-limit-select" id="fcLimit" aria-label="Broj kartica" title="Broj kartica u seriji">
+            <option value="5">5</option><option value="10" selected>10</option><option value="15">15</option>
+            <option value="20">20</option><option value="30">30</option><option value="50">50</option>
+            <option value="custom">Prilagođeno…</option>
+          </select>
+          <input class="fc-limit-custom" id="fcLimitCustom" type="number" min="1" max="100" step="1" value="10"
+            aria-label="Prilagođen broj kartica (1–100)" title="Prilagođen broj kartica (1–100)" hidden>
+        </label>
+        <button class="btn primary" id="startFlashBtn" type="button" title="Vježbaj kartice">Započni vježbu</button>
       </div>
     </section>
 
@@ -1486,37 +1428,36 @@
       </div>
       <div class="progress" role="progressbar" id="fcProgress" aria-label="Napredak" aria-valuemin="0"
         aria-valuemax="100" aria-valuenow="0"><i id="fcBar"></i></div>
-      <div class="card" id="card" tabindex="0" role="button" aria-pressed="false" aria-label="Okreni karticu (Space)">
-        <div class="card-in">
-          <div class="face">
-
-            <span class="fc-oblast" id="fcOblastFront"></span>
-            <div id="fcFront"></div>
-          </div>
-          <div class="face back">
-
-            <span class="fc-oblast" id="fcOblastBack" aria-hidden="true"></span>
-            <div id="fcBack"></div>
-          </div>
-        </div>
+      <div class="fc-question-box" id="fcQuestionBox">
+        <span class="fc-oblast" id="fcOblastFront"></span>
+        <div id="fcFront"></div>
       </div>
-      <div class="flip-hint" id="fcFlipHint"><kbd>Space</kbd></div>
-      <div class="mcq" id="fcMcq" hidden>
-        <div class="mcq-head">
-          <span id="fcTip"></span>
-          <span class="hint" id="fcTipHint"></span>
+      <div class="fc-reference-box" id="fcReference" hidden>
+        <h3>Referentni odgovor</h3>
+        <div id="fcBack"></div>
+      </div>
+      <div class="fc-answer-box" id="fcAnswer">
+        <div class="fc-answer-input-row">
+          <textarea class="fc-user-answer" id="fcUserAnswer" rows="1" placeholder="Govori ili napiši svoj odgovor…"
+            aria-label="Tvoj odgovor"></textarea>
+          <button class="btn" id="fcRecord" type="button" aria-label="Snimi glasovni odgovor" aria-pressed="false"><span class="rec-dot" aria-hidden="true"></span><span id="fcRecordLabel">🎤 Snimi odgovor</span></button>
         </div>
-        <div class="mcq-q" id="fcMcqQ"></div>
-        <ul class="mcq-opts" id="fcOpts" role="group" aria-label="Ponuđeni odgovori"></ul>
+        <span class="fc-record-info" id="fcRecordInfo" aria-live="polite"></span>
+        <div class="fc-verdict" id="fcVerdict" aria-live="polite" hidden></div>
       </div>
       <div class="fc-nav">
-        <button class="btn" id="fcPrev" type="button" aria-label="Prethodna kartica">Nazad</button>
-        <button class="btn" id="fcFlip" type="button">Okreni <kbd>Space</kbd></button>
-        <button class="btn fc-next" id="fcNext" type="button" aria-label="Sljedeća kartica">Naprijed</button>
-        <button class="btn fc-next" id="fcNewSeries" type="button" aria-label="Nova serija kartica" hidden>Nova serija</button>
-        <span class="spacer" aria-hidden="true"></span>
-        <div class="mcq-foot">
-          <span id="fcRevealInfo" aria-live="polite"></span>
+        <div class="fc-nav-left">
+          <button class="btn primary" id="fcCheck" type="button" aria-label="Provjeri odgovor">Provjeri odgovor</button>
+          <button class="btn" id="fcShowAnswer" type="button" aria-expanded="false" aria-controls="fcReference">Prikaži odgovor</button>
+          <div class="fc-answer-foot">
+            <span id="fcRevealInfo" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="fc-nav-right">
+          <button class="btn" id="fcPrev" type="button" aria-label="Prethodna kartica">Nazad</button>
+          <button class="btn fc-next" id="fcNext" type="button" aria-label="Sljedeća kartica">Naprijed</button>
+          <button class="btn fc-next" id="fcDue" type="button" aria-label="Kartice za ponavljanje">Za ponavljanje</button>
+          <button class="btn fc-next" id="fcNewSeries" type="button" aria-label="Nova serija kartica" hidden>Nova serija</button>
         </div>
       </div>
     </div>
@@ -1525,9 +1466,9 @@
     const API_BASE = "http://localhost:8000";
     const $ = (id) => document.getElementById(id);
     const transcript = $("transcript"), welcome = $("welcome"), input = $("input"),
-      sendBtn = $("sendBtn"), indexBtn = $("indexBtn"), themeBtn = $("themeBtn"),
+      sendBtn = $("sendBtn"), themeBtn = $("themeBtn"),
       menuBtn = $("menuBtn"), menu = $("menu"),
-      createFlashBtn = $("createFlashCardsBtn"), getFlashBtn = $("getFlashCardsBtn"),
+      createFlashBtn = $("createFlashCardsBtn"), getFlashBtn = $("startFlashBtn"),
       toastEl = $("toast");
 
     const WAIT_TEXTS = [
@@ -1613,7 +1554,13 @@
       else input.focus();
     }
     $("homeChatBtn").onclick = () => showView("chat");
-    $("homeCardsBtn").onclick = () => getFlashCards();
+    $("homeCardsBtn").onclick = () => {
+      const panel = $("fcLaunch");
+      const open = panel.hidden;
+      panel.hidden = !open;
+      $("homeCardsBtn").setAttribute("aria-expanded", String(open));
+      if (open) $("fcLimit")?.focus();
+    };
     $("brandBtn").onclick = () => showView("home");
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const stampNow = () => new Date().toLocaleTimeString("bs-BA", { hour: "2-digit", minute: "2-digit" });
@@ -1642,7 +1589,6 @@
     function setBusy(v) {
       busy = v;
       input.disabled = v;
-      indexBtn.disabled = v;
       createFlashBtn.disabled = v;
       getFlashBtn.disabled = v;
       document.body.classList.toggle("is-busy", v);
@@ -1816,14 +1762,19 @@
 
       const pending = addMessage("assistant", "", { pending: true });
       try {
-        const res = await fetch(API_BASE + "/question/", {
+        const res = await fetch(API_BASE + "/question/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text })
         });
         if (!res.ok) throw new Error("Greška " + res.status + ".");
-        const data = await res.json();
-        const answer = typeof data === "string" ? data : data.answer || data.response || JSON.stringify(data, null, 2);
+        let answer="", sources=[];
+        if (res.body && res.headers.get("content-type")?.includes("text/event-stream")) {
+          const reader=res.body.getReader(), dec=new TextDecoder(); let buf="";
+          while(true){ const {done,value}=await reader.read(); if(done)break; buf+=dec.decode(value,{stream:true});
+            buf.split("\n\n").forEach(ev=>{ const line=ev.split("\n").find(l=>l.startsWith("data:")); if(!line)return; try{const d=JSON.parse(line.slice(5)); if(d.type==="chunk")answer+=d.text; if(d.type==="sources")sources=d.sources||[];}catch{} }); }
+        } else { const data=await res.json(); answer=typeof data==="string"?data:(data.answer||""); sources=data.sources||[]; }
+        if (sources.length) answer += "\n\nIzvori: " + sources.map(s=>s.file_name||s.file_path||"?").filter((v,i,a)=>a.indexOf(v)===i).join(", ");
 
         stopWait();
         fill(pending.m, pending.bubble, pending.meta, "assistant", answer);
@@ -1847,55 +1798,17 @@
     function showJob(label) { toast(label); }
     function hideJob() { }
 
-    /* Index — NE blokira UI: samo diskretan status u ćošku, razgovor radi dalje */
-    let indexing = false;
-    async function indexBooks() {
-      if (indexing) return;
-      indexing = true;
-      setMenu(false);
-      showJob("Indeksiranje…");
-      try {
-        const res = await fetch(API_BASE + "/books/");
-        if (!res.ok) throw new Error(await apiDetail(res));
-        const data = await res.json();
-        showJob("Gotovo: " + (data.documents ?? 0));
-
-      } catch (e) {
-        showJob("Greška");
-
-      } finally {
-        indexing = false;
-        setTimeout(hideJob, 5000);
-      }
-    }
-
     /* Flash cards */
     let cards = [], idx = 0, lastFocus = null;
-    let picked = new Map();    // idx -> Set(odabranih opcija)
-    const card = $("card"), overlay = $("overlay"), modal = $("fcModal");
-    const mcqEls = {
-      q: $("fcMcqQ"), tip: $("fcTip"), hint: $("fcTipHint"), opts: $("fcOpts"),
-      info: $("fcRevealInfo"),
-      oblast: $("fcOblastFront")
-    };
-    function cardState(c) {
-      if (!picked.has(idx)) picked.set(idx, new Set());
-      return { picked: picked.get(idx) };
+    const overlay = $("overlay"), modal = $("fcModal");
+    function resetCards() {}
+    const answerEls = { box: $("fcUserAnswer"), verdict: $("fcVerdict"), recordInfo: $("fcRecordInfo"), record: $("fcRecord"), check: $("fcCheck") };
+    function growAnswerBox() {
+      const b = answerEls.box; if (!b) return;
+      b.style.height = "auto";
+      b.style.height = Math.min(b.scrollHeight, 132) + "px";
     }
-
-    function pick(i, single) {
-      const st = cardState(cards[idx]);
-      if (single) {
-        if (st.picked.has(i)) st.picked.clear();
-        else { st.picked.clear(); st.picked.add(i); }
-      } else if (st.picked.has(i)) st.picked.delete(i);
-      else st.picked.add(i);
-      renderOptions(cards[idx], mcqEls.q.dataset.single === "1");
-    }
-
-    function resetCards() {
-      picked = new Map();
-    }
+    answerEls.box?.addEventListener("input", growAnswerBox);
 
     /* Iz bilo kog oblika odgovora izvuci ravnu listu kartica.
        Podržava:
@@ -1911,13 +1824,13 @@
         if (typeof node === "string") {
           const parsed = parseCardsPayload(node);
           if (parsed !== node) { visit(parsed, depth + 1); return; }
-          if (node.trim()) out.push({ q: node, a: "", oblast: "", opcije: [], tip: "", brojTacnih: 0 });
+          if (node.trim()) out.push({ q: node, a: "", oblast: "", id: null });
           return;
         }
         if (typeof node === "object") {
           // objekat omotač: {"Card questions": ...} i sl.
           const vals = Object.values(node);
-          const looksLikeCard = "pitanje" in node || "question" in node || "opcije" in node || "oblast" in node;
+          const looksLikeCard = "pitanje" in node || "question" in node || "oblast" in node || "subject" in node;
           if (looksLikeCard) { out.push(node); return; }
           const nested = vals.filter((v) => Array.isArray(v) || (v && typeof v === "object"));
           if (nested.length) { nested.forEach((v) => visit(v, depth + 1)); return; }
@@ -1931,24 +1844,16 @@
 
     function normalizeCards(data) {
       return collectCards(data).map((c) => {
-        if (typeof c === "string") return { q: c, a: "", oblast: "", opcije: [], tip: "", brojTacnih: 0 };
-        if (!c || typeof c !== "object") return { q: "", a: "", oblast: "", opcije: [], tip: "", brojTacnih: 0 };
-        const rawOpts = c.opcije || c.options;
-        const opcije = Array.isArray(rawOpts) ? rawOpts.filter((o) => o != null && String(o).trim() !== "").map(String) : [];
+        if (typeof c === "string") return { id: null, q: c, a: "", oblast: "" };
+        if (!c || typeof c !== "object") return { id: null, q: "", a: "", oblast: "" };
         const rawA = c.odgovor ?? c.answers ?? c.answer ?? c.back ?? c.a ?? c.definition ?? "";
-        const a = Array.isArray(rawA) ? rawA : rawA || "";
-        const tip = c.tip || c.type || "";
         return {
-          // backend: {"id","subject","type","question","options","correct_answers","answers"}
+          id: c.id ?? null,
           oblast: c.oblast || c.subject || c.category || "",
-          tip,
-          opcije,
-          brojTacnih: Number(c.broj_tacnih) || Number(c.correct_answers) || 0,
           q: c.pitanje || c.question || c.front || c.q || c.term || "",
-          // odgovor može biti string (tačan odgovor) ili niz (indeksi/tekstovi)
-          a
+          a: Array.isArray(rawA) ? rawA : rawA || ""
         };
-      }).filter((c) => c.q || c.a || c.opcije.length);
+      }).filter((c) => c.q || c.a);
     }
 
     /* Vrati parsiran JSON, a ako string nije JSON vrati isti string (signal za sirovi tekst). */
@@ -1964,103 +1869,54 @@
       return parsed === undefined ? data : parsed;
     }
 
-    const TIP_LABEL = { jedan_tacan: "Jedan tačan", vise_tacnih: "Više tačnih", otvoreno: "Otvoreno pitanje" };
 
     function showCard() {
       const c = cards[idx];
-      const mcq = c.opcije.length > 0;
-      modal.classList.toggle("is-mcq", mcq);
-      $("fcMcq").hidden = !mcq;
-      card.style.display = mcq ? "none" : "";
-      $("fcFlip").style.display = mcq ? "none" : "";
-      $("fcFlipHint").style.display = mcq ? "none" : "";
-      card.classList.remove("flip");
-      card.setAttribute("aria-pressed", "false");
-      card.setAttribute("aria-label", (mcq ? "Pitanje: " : "Kartica: ") + (c.q || "").slice(0, 120) + (mcq ? "" : " — pritisni Space za odgovor"));
-
-      if (mcq) {
-        mcqEls.q.textContent = c.q || "Pitanje nije dostupno";
-        mcqEls.tip.textContent = TIP_LABEL[c.tip] || "Pitanje sa opcijama";
-        const t = c.tip || (c.brojTacnih > 1 ? "vise_tacnih" : "jedan_tacan");
-        const single = t === "jedan_tacan" || c.brojTacnih <= 1;
-        mcqEls.hint.textContent = single ? "Odaberi jedan odgovor." :
-          c.brojTacnih ? "Odaberi " + c.brojTacnih + " tačna odgovora." : "Odaberi sve što je tačno.";
-        mcqEls.q.dataset.single = single ? "1" : "";
-        mcqEls.oblast.textContent = c.oblast || "";
-        mcqEls.oblast.style.display = c.oblast ? "" : "none";
-        mcqEls.info.textContent = "";
-        renderOptions(c, single);
-        $("fcMcq").scrollTop = 0;
-      } else {
-        $("fcFront").textContent = c.q || "Pitanje nije dostupno";
-        $("fcBack").innerHTML = renderAnswer(c);
-        $("fcOblastFront").textContent = c.oblast || "";
-        $("fcOblastFront").style.display = c.oblast ? "" : "none";
-        $("fcOblastBack").textContent = c.oblast || "";
-        $("fcOblastBack").style.display = c.oblast ? "" : "none";
-      }
-      $("fcCount").textContent = "Kartica " + (idx + 1) + " od " + cards.length;
-      const pct = ((idx + 1) / cards.length * 100);
-      $("fcBar").style.width = pct + "%";
-      $("fcProgress").setAttribute("aria-valuenow", String(Math.round(pct)));
+      if (!c) return;
+      modal.classList.add("is-open-question");
+      $("fcFront").textContent = c.q;
+      $("fcBack").innerHTML = renderAnswer(c);
+      $("fcOblastFront").textContent = c.oblast;
+      hideReference();
+      answerEls.box.value = ""; growAnswerBox();
+      answerEls.verdict.textContent = "";
+      answerEls.verdict.hidden = true;
+      answerEls.recordInfo.textContent = "";
+      stopRecordingUI();
+      $("fcCount").textContent = (idx + 1) + " / " + cards.length;
+      $("fcBar").style.width = ((idx + 1) / cards.length * 100) + "%";
+      $("fcProgress").setAttribute("aria-valuenow", String(Math.round((idx + 1) / cards.length * 100)));
       $("fcPrev").disabled = idx === 0;
-      /* Na posljednjoj kartici umjesto "Naprijed" ponudi novu seriju. */
-      const isLast = idx === cards.length - 1;
-      $("fcNext").hidden = isLast;
-      $("fcNewSeries").hidden = !isLast;
+      $("fcNext").disabled = idx >= cards.length - 1;
+      $("fcNewSeries").hidden = idx < cards.length - 1;
+      $("fcRevealInfo").textContent = "";
     }
 
-    /* Odgovor kod kartica sa okretanjem (string ili niz) */
     function renderAnswer(c) {
       if (Array.isArray(c.a)) return c.a.length ? md(c.a.map(String).join("\n")) : '<span class="fc-empty">Odgovor nije pronađen u materijalu.</span>';
       return c.a ? md(c.a) : '<span class="fc-empty">Odgovor nije pronađen u materijalu.</span>';
     }
 
-    function renderOptions(c, single) {
-      const st = cardState(c);
-      mcqEls.opts.innerHTML = "";
-      c.opcije.forEach((text, i) => {
-        const li = document.createElement("li");
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "opt";
-        b.dataset.i = i;
-        const key = String.fromCharCode(65 + i);
-        const label = key + ": " + String(text);
-        b.innerHTML = '<span class="key" aria-hidden="true">' + key + "</span><span>" + esc(String(text)) + "</span>";
-        if (st.picked.has(i)) b.classList.add("picked");
-        b.setAttribute("aria-pressed", st.picked.has(i) ? "true" : "false");
-        b.setAttribute("aria-label", label);
-        b.onclick = () => pick(i, single);
-        li.append(b);
-        mcqEls.opts.append(li);
-      });
-
-      const n = st.picked.size;
-      mcqEls.info.className = "";
-      mcqEls.info.textContent = single
-        ? (n ? "Odabrano: 1" : "")
-        : "Odabrano " + n + " / " + c.opcije.length;
-    }
     const step = (d) => {
       const next = Math.min(cards.length - 1, Math.max(0, idx + d));
       if (next === idx) return;
       idx = next;
       showCard();
     };
-    const flip = () => {
-      const on = card.classList.toggle("flip");
-      card.setAttribute("aria-pressed", String(on));
-    };
+    function hideReference() {
+      $("fcReference").hidden = true;
+      const b = $("fcShowAnswer"); if (b) { b.setAttribute("aria-expanded", "false"); b.textContent = "Prikaži odgovor"; }
+    }
+    function toggleReference() {
+      const box = $("fcReference"); const show = box.hidden;
+      box.hidden = !show;
+      const b = $("fcShowAnswer"); b.setAttribute("aria-expanded", String(show)); b.textContent = show ? "Sakrij odgovor" : "Prikaži odgovor";
+    }
     function openCards() {
       lastFocus = document.activeElement;
       overlay.classList.add("open");
       document.body.style.overflow = "hidden";
-      setTimeout(() => {
-        const mcq = cards[idx] && cards[idx].opcije.length;
-        const target = mcq ? (mcqEls.opts.querySelector(".opt") || $("fcNext")) : card;
-        if (target) target.focus();
-      }, 60);
+      setTimeout(() => answerEls.box.focus(), 60);
     }
     function closeCards() {
       if (!overlay.classList.contains("open")) return;
@@ -2075,6 +1931,32 @@
     function currentSubject() {
       return (subjectSelect.value || "").trim();
     }
+
+    const FC_LIMIT_KEY = "streber.fcLimit";
+    const fcLimitEl = $("fcLimit"), fcLimitCustomEl = $("fcLimitCustom");
+    function clampLimit(n) { return Math.min(100, Math.max(1, Math.round(Number(n) || 10))); }
+    function currentLimit() {
+      if (fcLimitEl && fcLimitEl.value === "custom") return clampLimit(fcLimitCustomEl?.value);
+      return clampLimit(fcLimitEl?.value || 10);
+    }
+    function persistLimit() { try { localStorage.setItem(FC_LIMIT_KEY, String(currentLimit())); } catch {} }
+    function restoreLimit() {
+      let saved = 10; try { saved = clampLimit(localStorage.getItem(FC_LIMIT_KEY)); } catch {}
+      const presets = ["5","10","15","20","30","50"];
+      if (fcLimitEl && presets.includes(String(saved))) fcLimitEl.value = String(saved);
+      else if (fcLimitEl) fcLimitEl.value = "custom";
+      if (fcLimitCustomEl) { fcLimitCustomEl.value = saved; fcLimitCustomEl.hidden = fcLimitEl?.value !== "custom"; }
+    }
+    fcLimitEl?.addEventListener("change", () => {
+      if (fcLimitCustomEl) fcLimitCustomEl.hidden = fcLimitEl.value !== "custom";
+      if (fcLimitEl.value === "custom") fcLimitCustomEl?.focus();
+      persistLimit();
+    });
+    fcLimitCustomEl?.addEventListener("change", () => {
+      fcLimitCustomEl.value = clampLimit(fcLimitCustomEl.value); persistLimit();
+    });
+    fcLimitCustomEl?.addEventListener("input", persistLimit);
+    restoreLimit();
 
     async function apiDetail(res) {
       try {
@@ -2196,7 +2078,8 @@
       setBusy(true);
       getFlashBtn.classList.add("loading");
       try {
-        const res = await fetch(API_BASE + "/flash-cards/?subject=" + encodeURIComponent(subject));
+        const limit = currentLimit();
+        const res = await fetch(API_BASE + "/flash-cards/?subject=" + encodeURIComponent(subject) + "&limit=" + limit);
         if (!res.ok) throw new Error(await apiDetail(res));
         const data = await res.json();
         cards = normalizeCards(data);
@@ -2213,30 +2096,100 @@
       }
     }
 
-    card.onclick = flip;
-    card.onkeydown = (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); flip(); }
+
+    /* Glasovni odgovor: MediaRecorder (batch) -> /voice/transcribe -> textarea */
+    let mediaRecorder = null, recChunks = [], recStream = null;
+    function stopRecordingUI() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") { try { mediaRecorder.stop(); } catch {} }
+      mediaRecorder = null;
+      answerEls.record.classList.remove("is-recording");
+      const lbl = $("fcRecordLabel"); if (lbl) lbl.textContent = "🎤 Snimi odgovor";
+      answerEls.record.setAttribute("aria-pressed", "false");
+    }
+    answerEls.record.onclick = async () => {
+      if (mediaRecorder) { stopRecordingUI(); return; }
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(recStream);
+        recChunks = [];
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const mime = mediaRecorder ? mediaRecorder.mimeType : "";
+          mediaRecorder = null;
+          if (recStream) recStream.getTracks().forEach((tr) => tr.stop());
+          answerEls.record.classList.remove("is-recording");
+          const lbl2 = $("fcRecordLabel"); if (lbl2) lbl2.textContent = "🎤 Snimi odgovor";
+          answerEls.record.setAttribute("aria-pressed", "false");
+          answerEls.recordInfo.textContent = "Transkripcija…";
+          try {
+            const blob = new Blob(recChunks, { type: mime || "audio/webm" });
+            const fd = new FormData();
+            fd.append("audio", blob, "odgovor.webm");
+            const res = await fetch(API_BASE + "/voice/transcribe", { method: "POST", body: fd });
+            if (!res.ok) throw new Error(await apiDetail(res));
+            const data = await res.json();
+            answerEls.box.value = (data.text || "").trim(); growAnswerBox();
+            answerEls.recordInfo.textContent = answerEls.box.value ? "Uredi po potrebi i provjeri." : "Ništa nije prepoznato — probaj opet.";
+          } catch (e) {
+            answerEls.recordInfo.textContent = "";
+            toast(e.message || "Transkripcija nije uspjela.", "error");
+          }
+        };
+        mediaRecorder.start();
+        answerEls.record.classList.add("is-recording");
+        const lbl3 = $("fcRecordLabel"); if (lbl3) lbl3.textContent = "⏹ Zaustavi snimanje";
+        answerEls.record.setAttribute("aria-pressed", "true");
+        answerEls.recordInfo.textContent = "Snima… klikni Zaustavi kad završiš.";
+      } catch (e) {
+        toast("Mikrofon nije dostupan: " + (e.message || e), "error");
+      }
     };
-    $("fcFlip").onclick = flip;
+
+    answerEls.check.onclick = async () => {
+      const c = cards[idx];
+      const userAnswer = answerEls.box.value.trim();
+      if (!userAnswer) { toast("Prvo napiši ili snimi odgovor.", "error"); return; }
+      if (!c || c.id == null) { toast("Kartica nema ID — osvježi seriju kartica.", "error"); return; }
+      answerEls.verdict.hidden = false;
+      answerEls.verdict.textContent = "Ocjenjivanje…";
+      try {
+        const res = await fetch(API_BASE + "/flash-cards/" + c.id + "/evaluate", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_answer: userAnswer })
+        });
+        if (!res.ok) throw new Error(await apiDetail(res));
+        const r = await res.json();
+        const pct = Math.round((r.probability ?? 0) * 100);
+        const verdict = r.is_correct ? "✅ Tačno" : "❌ Nije tačno";
+        const score = r.score != null ? Math.min(5, Math.max(1, Math.round(Number(r.score)))) : null;
+        const scoreCls = score == null ? "" : score >= 4 ? "score-high" : score === 3 ? "score-mid" : "score-low";
+        const scoreBadge = score != null ? '<span class="fc-verdict-score ' + scoreCls + '">Ocjena ' + score + '/5</span>' : "";
+        answerEls.verdict.innerHTML =
+          '<div class="fc-verdict-head"><strong>' + verdict + '</strong>' + scoreBadge +
+          '<span>sigurnost ' + pct + '%</span></div>' +
+          (r.reference_answer ? '<div class="fc-verdict-ref"><strong>Referentni odgovor:</strong> ' + esc(r.reference_answer) + '</div>' : "") +
+          (r.due_at ? '<div class="fc-verdict-ref">Sljedeće ponavljanje: ' + esc(new Date(r.due_at).toLocaleString()) + '</div>' : "");
+        if (r.reference_answer) { c.a = r.reference_answer; $("fcBack").innerHTML = renderAnswer(c); }
+      } catch (e) {
+        answerEls.verdict.textContent = ""; answerEls.verdict.hidden = true;
+        toast(e.message || "Provjera nije uspjela.", "error");
+      }
+    };
+
+    $("fcShowAnswer").onclick = toggleReference;
     $("fcPrev").onclick = () => step(-1);
     $("fcNext").onclick = () => step(1);
     $("fcNewSeries").onclick = getFlashCards;
+    $("fcDue").onclick = async () => { const subject=currentSubject(); const res=await fetch(API_BASE+"/flash-cards/due?limit=20"+(subject?"&subject="+encodeURIComponent(subject):"")); const data=await res.json(); cards=normalizeCards(data); if(cards.length){idx=0;resetCards();showCard();openCards();} else toast("Nema kartica za ponavljanje.", "error"); };
     $("fcClose").onclick = closeCards;
     overlay.addEventListener("click", (e) => { if (e.target === overlay) closeCards(); });
 
     document.addEventListener("keydown", (e) => {
       if (!overlay.classList.contains("open")) return;
       if (e.key === "Escape") { closeCards(); return; }
-      if (e.target.matches("textarea, input")) return;
+      if (e.target.closest("textarea, input, select")) return;
       if (e.key === "ArrowRight") step(1);
       else if (e.key === "ArrowLeft") step(-1);
-      else if (e.key === " " && !e.target.closest("button")) {
-        if (!cards[idx] || !cards[idx].opcije.length) { e.preventDefault(); flip(); }
-      }
-      else if (/^[a-h]$/i.test(e.key) && cards[idx]?.opcije.length) {
-        const i = e.key.toUpperCase().charCodeAt(0) - 65;
-        if (i < cards[idx].opcije.length) { e.preventDefault(); pick(i, mcqEls.q.dataset.single === "1"); }
-      }
     });
 
     /* Wiring */
@@ -2249,7 +2202,31 @@
       updateSend();
     });
     sendBtn.onclick = () => send();
-    indexBtn.onclick = indexBooks;
+    const bookInput = document.createElement("input");
+    bookInput.type = "file"; bookInput.multiple = true; bookInput.accept = ".pdf,.docx"; bookInput.hidden = true;
+    const targetSel = document.createElement("select");
+    targetSel.innerHTML = '<option value="">RAG knjige (chat)</option>';
+    document.body.append(bookInput, targetSel); targetSel.hidden = true;
+    $("uploadBtn").onclick = async () => {
+      setMenu(false);
+      targetSel.innerHTML = '<option value="">RAG knjige (chat)</option>' + Array.from($("subjectSelect").options).map(o => '<option value="' + o.value + '">Predmet: ' + o.textContent + '</option>').join("");
+      const subj = prompt("Odaberi odredište: prazno = RAG knjige (chat), ili upiši naziv predmeta:", currentSubject() || "");
+      if (subj === null) return;
+      bookInput.onchange = async () => {
+        if (!bookInput.files.length) return;
+        const fd = new FormData(); Array.from(bookInput.files).forEach(f => fd.append("files", f));
+        const url = subj.trim() ? API_BASE + "/flash-cards/subjects/" + encodeURIComponent(subj.trim()) + "/files" : API_BASE + "/books/upload";
+        showJob("Otpremanje…");
+        try {
+          const res = await fetch(url, {method: "POST", body: fd});
+          if (!res.ok) throw new Error(await apiDetail(res));
+          const data = await res.json(); const up = data.uploaded || [];
+          showJob("Otpremljeno: " + up.filter(u => !u.duplicate).length + ", preskočeno (duplikat): " + up.filter(u => u.duplicate).length + (up.some(u => u.error) ? " Indeksiranje nije uspjelo za: " + up.filter(u => u.error).map(u => u.file_name).join(", ") + "." : ""));
+        } catch (e) { showJob("Greška: " + e.message); }
+        bookInput.value = "";
+      };
+      bookInput.click();
+    };
     createFlashBtn.onclick = createFlashCards;
     getFlashBtn.onclick = getFlashCards;
     $("prompts")?.querySelectorAll(".prompt").forEach((b) => (b.onclick = () => {

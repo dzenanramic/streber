@@ -1,8 +1,16 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class QuestionModel(BaseModel):
-    text: str
+    text: str = Field(..., min_length=1, max_length=8000)
+class SourceOut(BaseModel):
+    file_name: str | None = None
+    file_path: str | None = None
+    score: float | None = None
+    text: str = ""
+class QuestionOut(BaseModel):
+    answer: str
+    sources: list[SourceOut] = []
 
 
 class RetrievedChunk(BaseModel):
