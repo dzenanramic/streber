@@ -1,0 +1,211 @@
+/* ===== Redesign: tihi grafit, jedna zelena, hairline samo gdje nosi strukturu ===== */
+    
+* {
+      box-sizing: border-box
+    }
+
+html,
+    body {
+      margin: 0;
+      height: 100%
+    }
+
+body {
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden
+    }
+
+button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0
+    }
+
+:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px
+    }
+
+::selection {
+      background: var(--accent-soft);
+      color: var(--ink)
+    }
+
+.sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap
+    }
+
+.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      border: 1px solid transparent;
+      transition: background-color .15s, color .15s
+    }
+
+.btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--ink)
+    }
+
+.btn:disabled {
+      opacity: .45;
+      cursor: not-allowed
+    }
+
+.btn svg,
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0
+    }
+
+.btn .chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      transition: transform .18s
+    }
+
+.btn[aria-expanded="true"] .chevron {
+      transform: rotate(180deg)
+    }
+
+.icon-btn {
+      width: 36px;
+      padding: 0;
+      color: var(--muted)
+    }
+
+.subject-select {
+      height: 36px;
+      max-width: 180px;
+      /* desni padding ostavlja mjesto za strelicu da ne bude uz border */
+      padding: 0 34px 0 12px;
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--panel);
+      cursor: pointer;
+      /* predmeti se prikazuju s velikim početnim slovom */
+      text-transform: capitalize;
+      /* sopstvena strelica, odmaknuta od desnog bordera */
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7770' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-size: 16px 16px;
+      background-position: right 10px center
+    }
+
+.subject-select option {
+      text-transform: capitalize
+    }
+
+.btn.loading svg {
+      animation: spin 1s linear infinite
+    }
+
+@keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+@keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+    }
+
+@keyframes pulse {
+
+      0%,
+      100% {
+        opacity: .3
+      }
+
+      50% {
+        opacity: 1
+      }
+    }
+
+.folio {
+      margin: -8px 0 28px;
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+@keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+    }
+
+.progress {
+      height: 3px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(128, 128, 128, .35)
+    }
+
+.progress i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      transition: width .3s var(--ease)
+    }
+
+.btn.primary {
+      padding: 0 16px;
+      color: #fff;
+      background: var(--accent)
+    }
+
+[data-theme="dark"] .btn.primary {
+      color: #101613
+    }
+
+.btn.primary:hover:not(:disabled) {
+      color: #fff;
+      background: var(--accent-ink)
+    }
+
+[data-theme="dark"] .btn.primary:hover:not(:disabled) {
+      color: #101613
+    }
+
+.btn.primary:disabled {
+      opacity: .4
+    }

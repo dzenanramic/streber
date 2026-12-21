@@ -1,0 +1,118 @@
+@media (hover:none) {
+      .mini {
+        opacity: 1
+      }
+    }
+
+@media (max-width:640px) {
+      .wrap {
+        padding: 0 16px
+      }
+
+      .masthead {
+        padding: 12px 0
+      }
+
+      .title p,
+      .hint {
+        display: none
+      }
+
+      .actions {
+        gap: 0
+      }
+
+      .btn {
+        padding: 0 9px
+      }
+
+      .transcript {
+        gap: 24px;
+        padding-top: 16px
+      }
+
+      .msg.user {
+        max-width: 92%
+      }
+
+      kbd {
+        display: none
+      }
+
+      .overlay {
+        padding: 12px
+      }
+
+      /* study modal: single sheet nearly touches the viewport edges */
+      #fcModal {
+        max-height: calc(100dvh - 24px);
+        border-radius: 16px
+      }
+
+      #fcModal .fc-top { padding: 8px 12px 8px 16px }
+
+      #fcModal .btn { height: 44px }
+
+      #fcModal #fcRecord { height: 44px }
+
+      #fcModal .fc-body { gap: 16px; padding: 20px 16px 16px }
+
+      #fcModal .fc-nav {
+        flex-wrap: wrap;
+        padding: 10px 16px 12px;
+        gap: 8px
+      }
+
+      #fcModal .fc-nav-left { flex: 1 1 auto }
+
+      #fcModal .fc-nav-left .btn { flex: 1 }
+
+      #fcModal .fc-nav-right {
+        margin-left: 0;
+        width: 100%
+      }
+
+      #fcModal .fc-nav-right .btn { flex: 1 }
+
+      #fcModal .fc-nav-right .fc-next { margin-left: 0 }
+
+      #fcModal .fc-user-answer { font-size: 16px }
+
+      #fcModal .fc-edit textarea { font-size: 16px }
+
+      .home h2 {
+        font-size: 34px
+      }
+
+      .home-grid {
+        grid-template-columns: repeat(2, minmax(0, 170px))
+      }
+
+      .home-card {
+        min-height: 200px;
+        padding: 24px 18px
+      }
+
+      .home-card b {
+        font-size: 24px
+      }
+    }
+
+@media (prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important
+      }
+
+      .msg,
+      .welcome {
+        opacity: 1 !important;
+        transform: none !important
+      }
+
+    }

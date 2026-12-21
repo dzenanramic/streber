@@ -1,0 +1,77 @@
+:root {
+      --bg: #f4f6f5;
+      --panel: #ffffff;
+      --ink: #1c2220;
+      --ink-soft: #3d4742;
+      --muted: #6b7770;
+      --accent: #1f5c40;
+      --accent-ink: #17503a;
+      --accent-soft: #e3efe8;
+      --code-bg: #eef1ee;
+      --user-bg: #e9edea;
+      --user-ink: #1c2220;
+      --line: rgba(28, 34, 32, .10);
+      --line-2: rgba(28, 34, 32, .22);
+      --scrim: rgba(24, 30, 27, .55);
+      --overlay-ink: #f4f6f5;
+      --overlay-muted: #b9c4bc;
+      --ok: #2e6b45;
+      --ok-tint: #e3efe8;
+      --err: #a23a2e;
+      --err-tint: #f7e9e6;
+      --shadow: 0 1px 2px rgba(28, 34, 32, .06), 0 12px 32px -16px rgba(28, 34, 32, .22);
+      --ease: cubic-bezier(.2, .7, .2, 1);
+      color-scheme: light;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+[data-theme="dark"] {
+      --bg: #161a18;
+      --panel: #1e2421;
+      --ink: #e8ede9;
+      --ink-soft: #c6cfc9;
+      --muted: #93a198;
+      --accent: #7fc49e;
+      --accent-ink: #a5d8ba;
+      --accent-soft: #22392d;
+      --code-bg: #262d29;
+      --user-bg: #262d29;
+      --user-ink: #e8ede9;
+      --line: rgba(232, 237, 233, .10);
+      --line-2: rgba(232, 237, 233, .24);
+      --scrim: rgba(8, 10, 9, .65);
+      --overlay-ink: #e8ede9;
+      --overlay-muted: #93a198;
+      --ok: #8ecda6;
+      --ok-tint: #22392d;
+      --err: #e3947f;
+      --err-tint: #3d2620;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 12px 32px -16px rgba(0, 0, 0, .55);
+      color-scheme: dark;
+    }
+
+[data-theme="sepia"] {
+      --bg: #f3efe4;
+      --panel: #fbf8ef;
+      --ink: #2b2720;
+      --ink-soft: #4c463b;
+      --muted: #7d7666;
+      --accent: #3d6b52;
+      --accent-ink: #2f5741;
+      --accent-soft: #e6ecdc;
+      --code-bg: #efe9d8;
+      --user-bg: #e9e2cf;
+      --user-ink: #2b2720;
+      --line: rgba(43, 39, 32, .12);
+      --line-2: rgba(43, 39, 32, .26);
+      --scrim: rgba(40, 36, 28, .5);
+      --overlay-ink: #f3efe4;
+      --overlay-muted: #b3ab97;
+      --ok: #3d6b52;
+      --ok-tint: #e6ecdc;
+      --err: #9c4534;
+      --err-tint: #f3e6e0;
+      color-scheme: light;
+    }

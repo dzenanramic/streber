@@ -1,0 +1,294 @@
+/* flashcards — study modal (#fcModal) redesign: one opaque surface, quiet chrome.
+   Rules for the study modal are scoped to #fcModal so the other dialogs sharing
+   .modal / .fc-top (Biblioteka, Dodaj predmet, confirm) keep their behaviour. */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--scrim);
+      z-index: 50
+    }
+
+.overlay.open {
+      display: flex;
+      animation: fade .2s
+    }
+
+.modal {
+      width: min(720px, 100%);
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      color: var(--overlay-ink);
+      animation: modalIn .24s var(--ease);
+      overflow-y: auto
+    }
+
+/* --- shared top bar (other dialogs + base for #fcModal) --- */
+.fc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--overlay-ink)
+    }
+
+.fc-top .btn {
+      color: var(--overlay-ink)
+    }
+
+.fc-top .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, .12);
+      color: var(--overlay-ink)
+    }
+
+.fc-top kbd {
+      border-color: var(--overlay-muted);
+      background: transparent;
+      color: var(--overlay-muted)
+    }
+
+/* --- #fcModal: single sheet surface --- */
+#fcModal {
+      width: min(680px, 100%);
+      max-height: calc(100dvh - 48px);
+      gap: 0;
+      padding: 0;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      overflow: hidden
+    }
+
+#fcModal .btn { height: 38px }
+
+#fcModal .fc-top {
+      min-height: 52px;
+      padding: 8px 12px 8px 20px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      flex-wrap: wrap
+    }
+
+#fcModal .fc-top .btn { color: var(--ink) }
+
+#fcModal .fc-top .btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--ink)
+    }
+
+#fcModal .fc-top kbd {
+      border-color: var(--line-2);
+      color: var(--muted)
+    }
+
+#fcCount { font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums }
+
+/* status pill (was used but never styled) */
+.stat-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--code-bg);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: nowrap
+    }
+
+.stat-pill[data-state="due"] { background: var(--err-tint); color: var(--err) }
+
+/* progress sits flush under the header; surface clips its corners */
+#fcModal .progress { height: 3px; background: var(--code-bg); flex-shrink: 0 }
+
+#fcModal .progress > i { transition: width .3s var(--ease) }
+
+/* scrolling body */
+.fc-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 26px 28px 20px
+    }
+
+/* --- question: plain block, the one rich element --- */
+.fc-question-box { display: flex; flex-direction: column; gap: 8px }
+
+.fc-oblast {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-soft)
+    }
+
+.fc-oblast:empty { display: none }
+
+#fcFront {
+      font-family: var(--serif);
+      font-size: clamp(20px, 2.4vw, 23px);
+      line-height: 1.45;
+      text-align: left;
+      max-width: 58ch;
+      color: var(--ink)
+    }
+
+#fcFront p { margin: .3em 0 }
+
+/* --- reference + edit: hairline-topped plain blocks --- */
+.fc-reference-box, .fc-edit-section {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ink-soft)
+    }
+
+.fc-reference-box[hidden], .fc-edit-section[hidden] { display: none }
+
+.fc-reference-box h3 {
+      margin: 0 0 8px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      color: var(--ink)
+    }
+
+.fc-reference-box p { margin: .3em 0 }
+
+.fc-reference-box .fc-empty, .fc-empty { color: var(--muted) }
+
+.fc-edit { display: flex; flex-direction: column; gap: 12px }
+
+.fc-edit label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink) }
+
+.fc-edit textarea {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line-2);
+      background: var(--panel);
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.5;
+      resize: vertical
+    }
+
+.fc-edit textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent) }
+
+.fc-edit-msg { font-size: 13px; color: var(--err); align-self: center }
+
+/* --- answer: plain block --- */
+.fc-answer-box { display: flex; flex-direction: column; gap: 12px }
+
+.fc-answer-box[hidden] { display: none }
+
+.fc-answer-input-row { display: flex; gap: 8px; align-items: flex-start }
+
+.fc-answer-input-row .fc-user-answer { flex: 1; min-width: 0 }
+
+.fc-answer-input-row #fcRecord { flex-shrink: 0; height: 44px }
+
+.fc-user-answer {
+      width: 100%;
+      min-height: 44px;
+      max-height: 160px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line-2);
+      background: var(--panel);
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      line-height: 1.45;
+      resize: none
+    }
+
+.fc-user-answer:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent) }
+
+.fc-record-info { display: block; font-size: 13px; color: var(--muted); min-height: 1.2em }
+
+.fc-record-info:empty { display: none }
+
+#fcRecord.is-recording { color: var(--err); border-color: var(--err); background: var(--err-tint) }
+
+#fcRecord .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--err); display: none; flex-shrink: 0 }
+
+#fcRecord.is-recording .rec-dot { display: inline-block }
+
+/* --- verdict: neutral panel, colour lives on the word + pill --- */
+.fc-verdict {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--code-bg);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.6;
+      animation: fade .18s var(--ease)
+    }
+
+.fc-verdict[hidden] { display: none }
+
+.fc-verdict-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px }
+
+.fc-verdict-word.score-high { color: var(--ok) }
+
+.fc-verdict-word.score-low { color: var(--err) }
+
+.fc-verdict-score { font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 13px }
+
+.fc-verdict-score.score-high { background: var(--ok-tint); color: var(--ok) }
+
+/* pill sits on code-bg verdict, so mid uses panel to stay visible */
+.fc-verdict-score.score-mid { background: var(--panel); color: var(--ink-soft) }
+
+.fc-verdict-score.score-low { background: var(--err-tint); color: var(--err) }
+
+.fc-verdict-pct { margin-left: auto; color: var(--muted); font-size: 13px }
+
+.fc-verdict-ref { color: var(--ink-soft) }
+
+.fc-verdict-ref p { margin: .3em 0 }
+
+/* --- footer nav inside the surface --- */
+#fcModal .fc-nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px 16px;
+      border-top: 1px solid var(--line);
+      flex-shrink: 0
+    }
+
+#fcModal .fc-nav .btn { color: var(--ink) }
+
+#fcModal .fc-nav .btn:hover:not(:disabled) { background: var(--accent-soft) }
+
+/* primary button colours come from .btn.primary in base.css (white on accent;
+   dark text on the light accent in dark theme) */
+
+#fcModal .fc-nav .fc-next { margin-left: 4px }
+
+#fcModal .fc-nav [hidden] { display: none }
+
+.fc-nav-left, .fc-nav-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+
+.fc-nav-right { margin-left: auto }
+
+.fc-reference-box { animation: fade .18s var(--ease) }

@@ -30,8 +30,20 @@ class BookRepository:
         return f"data_{self.settings.book_table_name}"
 
     def _get_vector_store(self):
+        # PGVectorStore.from_params only derives the async connection string
+        # (host/port kwargs) when none is passed, yielding "...@None:None/...".
+        # Always pass an explicit asyncpg URL derived from the resolved one.
+        from sqlalchemy.engine import make_url
+
+        url = make_url(self.settings.resolved_database_url)
+        query = dict(url.query)
+        query.pop("channel_binding", None)  # asyncpg does not accept it
+        if "sslmode" in query:
+            query["ssl"] = query.pop("sslmode")
+        async_url = url.set(drivername="postgresql+asyncpg", query=query)
         return PGVectorStore.from_params(
             connection_string=self.settings.resolved_database_url,
+            async_connection_string=str(async_url),
             table_name=self.settings.book_table_name,
             embed_dim=self.settings.embedding_dim,
         )

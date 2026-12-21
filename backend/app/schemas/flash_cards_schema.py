@@ -76,6 +76,11 @@ class FlashCardOut(BaseModel):
 
     model_config = {"from_attributes": True, "extra": "ignore"}
 
+    @field_validator("reps", "lapses", "state", mode="before")
+    @classmethod
+    def _none_to_zero(cls, v):
+        return 0 if v is None else v
+
 
 class EvaluateAnswerIn(BaseModel):
     user_answer: str = Field(min_length=1)

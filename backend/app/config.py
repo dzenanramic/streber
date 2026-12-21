@@ -51,9 +51,24 @@ class Settings(BaseSettings):
                     break
             parts = urlsplit(url)
             query = dict(parse_qsl(parts.query))
+            # Neon URLs often omit the port; llama-index PGVectorStore then
+            # builds an async URL with port "None" and SQLAlchemy raises
+            # ValueError: invalid literal for int(): 'None'. Default to 5432.
+            if parts.port is None and parts.hostname:
+                netloc = parts.netloc
+                userinfo = ""
+                if "@" in netloc:
+                    userinfo, netloc = netloc.rsplit("@", 1)
+                    userinfo += "@"
+                host = parts.hostname
+                if ":" in host and not host.startswith("["):
+                    host = f"[{host}]"
+                parts = parts._replace(netloc=f"{userinfo}{host}:5432")
             if "sslmode" not in query and (parts.hostname or "") not in LOCAL_HOSTS:
                 query["sslmode"] = "require"
                 url = urlunsplit(parts._replace(query=urlencode(query)))
+            else:
+                url = urlunsplit(parts)
             return url
         url = (
             f"postgresql+psycopg://{self.postgres_user}:{self.postgres_password}"
