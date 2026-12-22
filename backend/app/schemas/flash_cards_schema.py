@@ -77,7 +77,10 @@ class FlashCardOut(BaseModel):
     status: str = "active"
     page: int | None = None
     passage: str | None = None
+    # The textbook's own words; "passage" may be their translation.
+    quote_en: str | None = None
     source: str | None = None
+    report_note: str | None = None
 
     model_config = {"from_attributes": True, "extra": "ignore"}
 

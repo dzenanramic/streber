@@ -243,9 +243,10 @@
   
   <div class="overlay" id="genOverlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="genTitle" id="genModal">
     <div class="fc-top"><h3 id="genTitle" style="margin:0">Biblioteka</h3><button class="btn" id="genClose" type="button">Zatvori <kbd>Esc</kbd></button></div>
-    <div class="tabs" role="tablist"><button class="btn tab" id="tabBooks" role="tab" aria-selected="true" type="button">RAG knjige</button><button class="btn tab" id="tabFiles" role="tab" aria-selected="false" type="button">Fajlovi predmeta</button></div>
+    <div class="tabs" role="tablist"><button class="btn tab" id="tabBooks" role="tab" aria-selected="true" type="button">RAG knjige</button><button class="btn tab" id="tabFiles" role="tab" aria-selected="false" type="button">Fajlovi predmeta</button><button class="btn tab" id="tabHidden" role="tab" aria-selected="false" type="button">Skrivene kartice</button></div>
     <div id="paneBooks"><div class="dropzone" id="dropBooks" tabindex="0">Povuci PDF/DOCX ovdje ili <button class="btn" id="pickBooks" type="button">odaberi fajlove</button><br><small>do 50 MB po fajlu</small></div><input type="file" id="fileBooks" accept=".pdf,.docx" multiple hidden><div style="margin:10px 0"><button class="btn" id="reindexBtn" type="button">Reindeksiraj sve</button></div><div id="booksList"></div></div>
     <div id="paneFiles" hidden><label>Predmet <select id="libSubject"></select></label><div class="dropzone" id="dropFiles" tabindex="0" style="margin-top:10px">Povuci PDF/DOCX ovdje ili <button class="btn" id="pickFiles" type="button">odaberi fajlove</button></div><input type="file" id="fileFiles" accept=".pdf,.docx" multiple hidden><div style="margin:10px 0"><button class="btn" id="libCreateCards" type="button">Kreiraj kartice iz ovog predmeta</button></div><div id="subjFilesList"></div></div>
+    <div id="paneHidden" hidden><div id="hiddenList"></div></div>
   </div></div>
   <div class="overlay" id="subjOverlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="subjTitle" id="subjModal">
     <div class="fc-top"><h3 id="subjTitle" style="margin:0">Dodaj predmet</h3><button class="btn" id="subjClose" type="button">Zatvori <kbd>Esc</kbd></button></div>

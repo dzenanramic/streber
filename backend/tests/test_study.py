@@ -178,3 +178,18 @@ def test_imported_textbook_cannot_be_deleted(env):
 def test_only_the_app_itself_may_call(env, headers, status):
     client, _, _ = env
     assert client.get("/flash-cards/stats", headers=headers).status_code == status
+
+
+def test_removed_card_keeps_history_and_can_be_restored(env):
+    client, session, _ = env
+    _add(session, 1)
+    card = FlashCardsRepository(session).list_flash_cards("patologija")[0]
+    assert client.post(f"/flash-cards/{card.id}/review", json={"rating": 3}).status_code == 200
+    assert client.delete(f"/flash-cards/{card.id}").status_code == 204
+    assert client.get("/flash-cards/by-ids", params={"ids": [card.id]}).json() == []
+    assert session.query(ReviewLog).count() == 1
+    [hidden] = client.get("/flash-cards/hidden", params={"subject": "patologija"}).json()
+    assert hidden["status"] == "deleted"
+    assert client.post(f"/flash-cards/{card.id}/restore").status_code == 204
+    [back] = client.get("/flash-cards/by-ids", params={"ids": [card.id]}).json()
+    assert back["reps"] == 1

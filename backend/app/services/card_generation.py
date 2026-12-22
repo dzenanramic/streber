@@ -87,7 +87,7 @@ class CardGenerator:
             for card, vector in zip(missing, vectors, strict=True):
                 card.embedding = vector
             self.db.commit()
-        self._existing = [c.embedding for c in cards if c.embedding]
+        self._existing = [c.embedding for c in cards if c.embedding and c.status != "deleted"]
         self._exam = [(c.question, c.embedding) for c in cards if c.section_id is None and c.embedding]
         self._loaded = True
 

@@ -316,3 +316,14 @@
 #genChapterWrap select { width: 100%; }
 .home-card .stat-pill { white-space: normal; margin-top: auto; padding: 0; background: none; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
 #genNoBook[hidden] { display: none; }
+
+/* Biblioteka holds lists to read, so it needs a solid surface too. */
+#genModal {
+      padding: 20px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: var(--shadow)
+    }
+#genModal .fc-top, #genModal .fc-top .btn { color: var(--ink) }

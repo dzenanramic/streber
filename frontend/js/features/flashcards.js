@@ -55,7 +55,7 @@ import { stopRecordingUI } from "./voice.js";
         return {
           id: c.id ?? null, reps: c.reps ?? 0, due_at: c.due_at ?? null,
           oblast: c.oblast || c.subject || c.category || "",
-          passage: c.passage || "", page: c.page ?? null, source: c.source || "",
+          passage: c.passage || "", quote: c.quote_en || "", page: c.page ?? null, source: c.source || "",
           q: c.pitanje || c.question || c.front || c.q || c.term || "",
           a: Array.isArray(rawA) ? rawA : rawA || ""
         };
@@ -87,8 +87,15 @@ import { stopRecordingUI } from "./voice.js";
         const head = document.createElement("b");
         head.textContent = "Iz knjige, str. " + c.page + (c.source ? " · " + c.source : "");
         const quote = document.createElement("blockquote");
-        quote.textContent = c.passage;
+        quote.textContent = c.quote || c.passage;
         src.append(head, quote);
+        if (c.quote && c.quote !== c.passage) {
+          const label = document.createElement("b");
+          label.textContent = "Automatski prijevod";
+          const translated = document.createElement("p");
+          translated.textContent = c.passage;
+          src.append(label, translated);
+        }
       }
       $("fcOblastFront").textContent = c.oblast;
       hideReference();
@@ -97,18 +104,24 @@ import { stopRecordingUI } from "./voice.js";
       answerEls.verdict.hidden = true;
       answerEls.recordInfo.textContent = "";
       stopRecordingUI();
-      $("fcCount").textContent = (state.idx + 1) + " / " + state.cards.length;
       const st=$("fcStatus"); if(st){ const due=c.due_at?new Date(c.due_at)<=new Date():false; st.dataset.state = c.reps?"reps":(due?"due":"new"); st.textContent = c.reps?("Ponavljana "+c.reps+"×"): (due?"Za ponavljanje":"Nova"); }
-      $("fcBar").style.width = ((state.idx + 1) / state.cards.length * 100) + "%";
-      $("fcProgress").setAttribute("aria-valuenow", String(Math.round((state.idx + 1) / state.cards.length * 100)));
       hideEdit();
       showRating(c);
+      updatePosition();
+      const body=$("fcBody"); if(body) body.scrollTop = 0;
+    }
+
+    /* Counter, bar and navigation; the series can grow while a card is open. */
+    function updatePosition() {
+      const share = (state.idx + 1) / state.cards.length * 100;
+      $("fcCount").textContent = (state.idx + 1) + " / " + state.cards.length;
+      $("fcBar").style.width = share + "%";
+      $("fcProgress").setAttribute("aria-valuenow", String(Math.round(share)));
       const isLast = state.idx >= state.cards.length - 1;
       $("fcPrev").disabled = state.idx === 0;
       $("fcNext").hidden = isLast;
       $("fcNext").disabled = isLast;
       const ns=$("fcNewSeries"); ns.hidden = !isLast; ns.classList.toggle("primary", isLast);
-      const body=$("fcBody"); if(body) body.scrollTop = 0;
     }
 
     export function renderAnswer(c) {
@@ -116,7 +129,7 @@ import { stopRecordingUI } from "./voice.js";
       return c.a ? md(c.a) : '<span class="fc-empty">Odgovor nije pronađen u materijalu.</span>';
     }
 
-    /* Grading. The AI only suggests; her click (or moving on) records it. */
+    /* Grading. The AI only suggests; only her click or key records it. */
     function showRating(c) {
       const box = $("fcRate");
       const open = c.revealed || c.suggested || c.selfGrade || c.graded;
@@ -145,6 +158,12 @@ import { stopRecordingUI } from "./voice.js";
         if (!res.ok) throw new Error(await apiDetail(res));
         const r = await res.json();
         c.graded = r.rating; c.reps = r.reps; c.due_at = r.due_at;
+        // "Again" comes back at the end of this series, as a fresh attempt.
+        if (r.rating === 1 && state.cards.includes(c)) {
+          state.cards.push({ ...c, graded: 0, saving: false, revealed: false, suggested: 0,
+                             attempted: false, attempt: null, selfGrade: false });
+          if (state.cards[state.idx] === c) updatePosition();
+        }
         if (state.cards[state.idx] === c) showRating(c);
         loadStats();
       } catch (e) {
@@ -160,7 +179,6 @@ import { stopRecordingUI } from "./voice.js";
     }
     $("fcRate").querySelectorAll("button").forEach((b) => (b.onclick = () => rate(Number(b.dataset.rating))));
     export const step = (d) => {
-      commitRating(state.cards[state.idx]);
       const next = Math.min(state.cards.length - 1, Math.max(0, state.idx + d));
       if (next === state.idx) return;
       state.idx = next;
@@ -206,6 +224,11 @@ import { stopRecordingUI } from "./voice.js";
       const sec = $("fcEditSection"); if (sec) sec.hidden = true;
       const m = $("fcEditMsg"); if (m) m.textContent = "";
     }
+    function dropFromSeries(id) {
+      const before = state.cards.slice(0, state.idx).filter((c) => c.id !== id).length;
+      state.cards = state.cards.filter((c) => c.id !== id);
+      state.idx = Math.max(0, Math.min(before, state.cards.length - 1));
+    }
     export function openCards() {
       state.lastFocus = document.activeElement;
       overlay.classList.add("open");
@@ -213,7 +236,6 @@ import { stopRecordingUI } from "./voice.js";
       setTimeout(() => answerEls.box.focus(), 60);
     }
     export function closeCards() {
-      commitRating(state.cards[state.idx]);
       stopRecordingUI();
       if (!overlay.classList.contains("open")) return;
       overlay.classList.remove("open");
@@ -385,7 +407,7 @@ import { stopRecordingUI } from "./voice.js";
     $("fcEditBtn")?.addEventListener("click",()=>{ const sec=$("fcEditSection"); if(sec && !sec.hidden){ hideEdit(); return; } const c=state.cards[state.idx]; if(!c||c.id==null){toast("Kartica nema ID.","error");return;} $("fcEditQ").value=c.q||""; $("fcEditA").value=c.a||(Array.isArray(c.answers)?c.answers[0]:"")||""; $("fcEditMsg").textContent=""; sec.hidden=false; sec.scrollIntoView({block:"nearest"}); $("fcEditQ").focus(); });
     $("fcEditCancel")?.addEventListener("click",()=>{ hideEdit(); });
     $("fcEditForm")?.addEventListener("submit",async(e)=>{ e.preventDefault(); const c=state.cards[state.idx]; if(!c||c.id==null)return; const q=$("fcEditQ").value.trim(), a=$("fcEditA").value.trim(); if(!q||!a){$("fcEditMsg").textContent="Pitanje i odgovor su obavezni.";return;} $("fcEditSave").disabled=true; try{ const r=await fetch(API_BASE+"/flash-cards/"+c.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,answers:[a]})}); if(!r.ok)throw new Error(await apiDetail(r)); const u=await r.json(); c.q=u.question||q; c.a=a; hideEdit(); showCard(); toast("Kartica spremljena.","ok"); }catch(err){$("fcEditMsg").textContent=err.message;} finally{$("fcEditSave").disabled=false;} });
-    $("fcDeleteBtn")?.addEventListener("click",async()=>{ const c=state.cards[state.idx]; if(!c||c.id==null){toast("Kartica nema ID.","error");return;} if(!confirm("Obriši ovu karticu?"))return; try{ const r=await fetch(API_BASE+"/flash-cards/"+c.id,{method:"DELETE"}); if(!r.ok&&r.status!==204)throw new Error(await apiDetail(r)); state.cards.splice(state.idx,1); if(!state.cards.length){closeCards();toast("Nema više kartica.","ok");return;} state.idx=Math.min(state.idx,state.cards.length-1); showCard(); toast("Kartica obrisana.","ok"); }catch(err){toast(err.message||"Brisanje nije uspjelo.","error");} });
+    $("fcDeleteBtn")?.addEventListener("click",async()=>{ const c=state.cards[state.idx]; if(!c||c.id==null){toast("Kartica nema ID.","error");return;} if(!confirm("Ukloni ovu karticu?"))return; try{ const r=await fetch(API_BASE+"/flash-cards/"+c.id,{method:"DELETE"}); if(!r.ok&&r.status!==204)throw new Error(await apiDetail(r)); dropFromSeries(c.id); if(!state.cards.length){closeCards();toast("Nema više kartica.","ok");return;} showCard(); toast("Kartica uklonjena. Možeš je vratiti u Biblioteci.","ok"); loadStats(); }catch(err){toast(err.message||"Brisanje nije uspjelo.","error");} });
     $("fcReportBtn").onclick = async () => {
       const c = state.cards[state.idx];
       if (!c || c.id == null) return;
@@ -397,11 +419,10 @@ import { stopRecordingUI } from "./voice.js";
           body: JSON.stringify({ note })
         });
         if (!res.ok) throw new Error(await apiDetail(res));
-        state.cards.splice(state.idx, 1);
+        dropFromSeries(c.id);
         toast("Kartica je prijavljena i više se ne prikazuje.", "ok");
         loadStats();
         if (!state.cards.length) { closeCards(); return; }
-        state.idx = Math.min(state.idx, state.cards.length - 1);
         showCard();
       } catch (e) { toast(e.message || "Prijava nije uspjela.", "error"); }
     };

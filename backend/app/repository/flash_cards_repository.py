@@ -9,6 +9,8 @@ from ..schemas.flash_cards_schema import FlashCardIn, content_hash_of
 from ..services.fsrs_service import apply_rating
 
 ACTIVE = "active"
+# Removed by the student or a cleanup. The row stays so it can be brought back.
+DELETED = "deleted"
 
 
 def start_of_day(tz: str, now: datetime | None = None) -> datetime:
@@ -159,7 +161,19 @@ class FlashCardsRepository:
         return card
 
     def delete_flash_card(self, card):
-        self.db.delete(card)
+        """Hide, never erase: the review history belongs to the student."""
+        card.status = DELETED
+        self.db.commit()
+
+    def hidden_cards(self, subject: str) -> list[FlashCard]:
+        stmt = (select(FlashCard)
+                .where(FlashCard.subject == subject, FlashCard.status != ACTIVE)
+                .order_by(FlashCard.id))
+        return list(self.db.scalars(stmt).all())
+
+    def restore(self, card: FlashCard) -> None:
+        card.status = ACTIVE
+        card.report_note = None
         self.db.commit()
 
     def report(self, card: FlashCard, note: str | None):

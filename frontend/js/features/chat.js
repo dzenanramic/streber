@@ -5,6 +5,7 @@ import { md, strongFirst } from "../utils/markdown.js";
 import { COPY_ICON, DONE_ICON, RETRY_ICON, ERROR_ICON, miniButton, copyText } from "../utils/clipboard.js";
 import { setMenu } from "./menu.js";
 import { isCardRequest, isQuizRequest, startQuiz, requestCards, offerCards } from "./generate.js";
+import { currentSubject } from "./subjects.js";
     export function setBusy(v) {
       state.busy = v;
       syncNewChat();
@@ -142,7 +143,7 @@ import { isCardRequest, isQuizRequest, startQuiz, requestCards, offerCards } fro
         const res = await fetch(API_BASE + "/question/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text })
+          body: JSON.stringify({ text, subject: currentSubject() || null })
         });
         if (!res.ok) throw new Error("Greška " + res.status + ".");
         let answer="", sources=[];

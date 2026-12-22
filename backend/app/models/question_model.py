@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 class QuestionModel(BaseModel):
     text: str = Field(..., min_length=1, max_length=8000)
+    subject: str | None = Field(default=None, max_length=120)
 class SourceOut(BaseModel):
     file_name: str | None = None
     file_path: str | None = None

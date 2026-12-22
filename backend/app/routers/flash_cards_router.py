@@ -263,6 +263,12 @@ def cards_by_ids(ids: list[int] = Query(..., max_length=100), db=Depends(get_db)
     return FlashCardsRepository(db=db).cards_by_ids(ids)
 
 
+@router.get("/hidden", response_model=list[FlashCardOut])
+def hidden_cards(subject: str = Query(..., min_length=1), db=Depends(get_db)):
+    """Removed, reported and paused cards: everything practice leaves out."""
+    return FlashCardsRepository(db=db).hidden_cards(normalize_subject(subject))
+
+
 @router.get("/stats")
 def card_stats(subject: str | None = Query(None), settings=Depends(get_settings), db=Depends(get_db)):
     return FlashCardsRepository(db=db).stats(subject, settings.new_cards_per_day, settings.timezone)
@@ -318,6 +324,12 @@ def review_card(card_id: int, payload: ReviewIn, settings=Depends(get_settings),
     )
     assert progress.due_at is not None  # set by the scheduler
     return ReviewOut(rating=rating, due_at=progress.due_at, state=progress.state, reps=progress.reps)
+
+
+@router.post("/{card_id}/restore", status_code=204)
+def restore_card(card_id: int, db=Depends(get_db)):
+    repo = FlashCardsRepository(db=db)
+    repo.restore(_card_or_404(repo, card_id))
 
 
 @router.post("/{card_id}/report", status_code=204)

@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -40,6 +41,29 @@ def books_of(db: Session, subject: str) -> list[str]:
         select(IndexedBook.content_hash)
         .where(IndexedBook.subject == subject, IndexedBook.content_hash.in_(imported))
     ).all())
+
+
+@dataclass
+class TextbookScope:
+    """Which textbook chunks a question about one subject may use."""
+
+    subject: str
+    own: list[str]  # content hashes of this subject's textbooks
+    other: list[str]  # textbooks of other subjects, never searched
+    english: bool  # a Bosnian textbook must not be searched in English
+
+
+def textbook_scope(db: Session, subject: str) -> TextbookScope:
+    own = books_of(db, subject)
+    imported = select(BookSection.book_hash)
+    everything = db.scalars(
+        select(IndexedBook.content_hash).where(IndexedBook.content_hash.in_(imported))
+    ).all()
+    sample = " ".join(db.scalars(
+        select(BookSection.text).where(BookSection.book_hash.in_(own)).limit(5)
+    ).all())
+    bosnian = sum(sample.count(c) for c in "čćšžđ") > len(sample) * 0.005
+    return TextbookScope(subject, own, [h for h in everything if h not in own], not bosnian)
 
 
 def subject_of(db: Session, section_ids: list[int]) -> str | None:

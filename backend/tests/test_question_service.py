@@ -4,6 +4,7 @@ pa test ne treba bazu, embed model ni mrežu."""
 from unittest.mock import MagicMock, patch
 
 from app.services.question_service import QuestionService
+from app.services.topic_service import TextbookScope
 
 
 def _fake_node_with_score(text, file_name, score):
@@ -52,3 +53,22 @@ def test_retrieve_maps_nodes_to_chunks_and_forwards_top_k():
     assert chunks[1].text == "drugi tekst"
     assert chunks[1].file_name == "patologija2.pdf"
     assert chunks[1].score == 0.5
+
+
+def test_scoped_question_searches_only_that_subjects_textbook():
+    fake_index = MagicMock()
+    fake_index.as_retriever.return_value.retrieve.return_value = []
+    scope = TextbookScope("fiziologija", own=["fizio"], other=["pato"], english=False)
+
+    with (
+        patch("app.services.question_service.BookRepository"),
+        patch("app.services.question_service.VectorStoreIndex") as mock_index_cls,
+        patch("app.services.question_service.to_english") as translate,
+    ):
+        mock_index_cls.from_vector_store.return_value = fake_index
+        QuestionService(settings=MagicMock(), embed_model=object()).retrieve("inzulin", scope=scope)
+
+    notes, textbook = [c.kwargs["filters"].filters for c in fake_index.as_retriever.call_args_list]
+    assert [(f.operator.value, f.value) for f in notes] == [("nin", ["pato"])]
+    assert textbook[-1].value == ["fizio"]
+    translate.assert_not_called()  # the textbook is Bosnian
