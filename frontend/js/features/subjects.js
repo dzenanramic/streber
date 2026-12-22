@@ -25,14 +25,15 @@ import { openLibrary, loadSubjFiles } from "./library.js";
           subjectSelect.appendChild(opt);
         });
         if (list.some((s) => s.name === saved)) subjectSelect.value = saved;
-        else if (list.length) subjectSelect.value = list[0].name;
+        else if (list.length) subjectSelect.value = list.reduce((a, b) => (b.card_count > a.card_count ? b : a)).name;
+        document.dispatchEvent(new Event("subjectschanged"));
       } catch (e) {
         toast("Greška pri učitavanju predmeta: " + e.message, "error");
       }
     }
 
-    export async function loadStats(){ const el=$("fcStatPill"); const subj=currentSubject(); try{ const r=await fetch(API_BASE+"/flash-cards/stats"+(subj?"?subject="+encodeURIComponent(subj):"")); if(!r.ok)throw new Error(""); const d=await r.json(); if(el) el.textContent=d.total+" kartica · "+d.due+" za ponavljanje"; }catch{ if(el) el.textContent=""; } }
-    subjectSelect.addEventListener("change", () => { localStorage.setItem("fcSubject", currentSubject()); loadStats(); });
+    export async function loadStats(){ const el=$("fcStatPill"); const subj=currentSubject(); try{ const r=await fetch(API_BASE+"/flash-cards/stats"+(subj?"?subject="+encodeURIComponent(subj):"")); if(!r.ok)throw new Error(""); const d=await r.json(); if(el) el.textContent=d.total+" kartica · "+d.due+" za ponavljanje · "+d.new_today+" novih danas"; }catch{ if(el) el.textContent=""; } }
+    subjectSelect.addEventListener("change", () => { localStorage.setItem("fcSubject", currentSubject()); loadStats(); document.dispatchEvent(new Event("subjectschanged")); });
     $("subjName")?.addEventListener("input",e=>{const n=normalizeName(e.target.value); $("subjPreview").textContent=n?("Bit će spremljen kao: "+n):""; $("subjErr").textContent="";});
     $("subjClose")?.addEventListener("click",()=>closeModal("subjOverlay"));
     export async function createSubject(uploadAfter){
@@ -49,6 +50,7 @@ import { openLibrary, loadSubjFiles } from "./library.js";
         await loadSubjects();
         subjectSelect.value = data.name;
         localStorage.setItem("fcSubject", data.name);
+        document.dispatchEvent(new Event("subjectschanged"));
         toast("Predmet '"+data.name+"' je dodat.","ok"); closeModal("subjOverlay"); $("subjName").value=""; $("subjPreview").textContent="";
         if(uploadAfter){ openLibrary("files"); const ls=$("libSubject"); if(ls) ls.value=data.name; loadSubjFiles(); }
       } catch (e) { $("subjErr").textContent=e.message||"Greška pri dodavanju predmeta."; }

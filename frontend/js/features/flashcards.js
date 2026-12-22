@@ -6,7 +6,7 @@ import { apiDetail } from "../api/client.js";
 import { setMenu } from "./menu.js";
 import { setBusy } from "./chat.js";
 import { showJob, hideJob } from "./jobBar.js";
-import { currentSubject, loadSubjects, subjectSelect } from "./subjects.js";
+import { currentSubject, loadStats, loadSubjects, subjectSelect } from "./subjects.js";
 import { stopRecordingUI } from "./voice.js";
     export function resetCards() {}
     export function growAnswerBox() {
@@ -55,6 +55,7 @@ import { stopRecordingUI } from "./voice.js";
         return {
           id: c.id ?? null, reps: c.reps ?? 0, due_at: c.due_at ?? null,
           oblast: c.oblast || c.subject || c.category || "",
+          passage: c.passage || "", page: c.page ?? null, source: c.source || "",
           q: c.pitanje || c.question || c.front || c.q || c.term || "",
           a: Array.isArray(rawA) ? rawA : rawA || ""
         };
@@ -79,6 +80,16 @@ import { stopRecordingUI } from "./voice.js";
       modal.classList.add("is-open-question");
       $("fcFront").textContent = c.q;
       $("fcBack").innerHTML = renderAnswer(c);
+      const src = $("fcSource");
+      src.hidden = !c.passage;
+      src.textContent = "";
+      if (c.passage) {
+        const head = document.createElement("b");
+        head.textContent = "Iz knjige, str. " + c.page + (c.source ? " · " + c.source : "");
+        const quote = document.createElement("blockquote");
+        quote.textContent = c.passage;
+        src.append(head, quote);
+      }
       $("fcOblastFront").textContent = c.oblast;
       hideReference();
       answerEls.box.value = ""; growAnswerBox();
@@ -91,6 +102,7 @@ import { stopRecordingUI } from "./voice.js";
       $("fcBar").style.width = ((state.idx + 1) / state.cards.length * 100) + "%";
       $("fcProgress").setAttribute("aria-valuenow", String(Math.round((state.idx + 1) / state.cards.length * 100)));
       hideEdit();
+      showRating(c);
       const isLast = state.idx >= state.cards.length - 1;
       $("fcPrev").disabled = state.idx === 0;
       $("fcNext").hidden = isLast;
@@ -104,7 +116,51 @@ import { stopRecordingUI } from "./voice.js";
       return c.a ? md(c.a) : '<span class="fc-empty">Odgovor nije pronađen u materijalu.</span>';
     }
 
+    /* Grading. The AI only suggests; her click (or moving on) records it. */
+    function showRating(c) {
+      const box = $("fcRate");
+      const open = c.revealed || c.suggested || c.selfGrade || c.graded;
+      box.hidden = !open;
+      if (!open) return;
+      const chosen = c.graded || (c.revealed ? 1 : c.suggested);
+      box.querySelectorAll("button").forEach((b) => {
+        const r = Number(b.dataset.rating);
+        b.classList.toggle("primary", r === chosen);
+        b.disabled = !!c.graded || (c.revealed && r !== 1);
+      });
+      $("fcRateLabel").textContent = c.graded ? "Zabilježeno."
+        : c.revealed ? "Odgovor je otkriven prije pokušaja, pa se računa kao Ponovo."
+        : c.suggested ? "Prijedlog je označen, a ti odlučuješ:" : "Ocijeni se sama:";
+    }
+    export async function commitRating(c, rating) {
+      if (!c || c.graded || c.saving || c.id == null) return;
+      const value = c.revealed ? 1 : (rating || c.suggested);
+      if (!value) return;
+      c.saving = true;
+      try {
+        const res = await fetch(API_BASE + "/flash-cards/" + c.id + "/review", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rating: value, revealed: !!c.revealed, ...(c.attempt || {}) })
+        });
+        if (!res.ok) throw new Error(await apiDetail(res));
+        const r = await res.json();
+        c.graded = r.rating; c.reps = r.reps; c.due_at = r.due_at;
+        if (state.cards[state.idx] === c) showRating(c);
+        loadStats();
+      } catch (e) {
+        toast("Ocjena nije spremljena: " + e.message, "error");
+      } finally { c.saving = false; }
+    }
+    async function rate(rating) {
+      const c = state.cards[state.idx];
+      await commitRating(c, rating);
+      if (!c?.graded) return;
+      if (state.idx < state.cards.length - 1) step(1);
+      else toast("Serija je gotova.", "ok");
+    }
+    $("fcRate").querySelectorAll("button").forEach((b) => (b.onclick = () => rate(Number(b.dataset.rating))));
     export const step = (d) => {
+      commitRating(state.cards[state.idx]);
       const next = Math.min(state.cards.length - 1, Math.max(0, state.idx + d));
       if (next === state.idx) return;
       state.idx = next;
@@ -117,6 +173,8 @@ import { stopRecordingUI } from "./voice.js";
     export function toggleReference() {
       const box = $("fcReference"); const show = box.hidden;
       box.hidden = !show;
+      const c = state.cards[state.idx];
+      if (show && c && !c.attempted && !c.graded) { c.revealed = true; showRating(c); }
       const b = $("fcShowAnswer"); b.setAttribute("aria-expanded", String(show)); b.textContent = show ? "Sakrij odgovor" : "Prikaži odgovor";
       if (show) box.scrollIntoView({ block: "nearest" });
     }
@@ -132,6 +190,7 @@ import { stopRecordingUI } from "./voice.js";
       setTimeout(() => answerEls.box.focus(), 60);
     }
     export function closeCards() {
+      commitRating(state.cards[state.idx]);
       stopRecordingUI();
       if (!overlay.classList.contains("open")) return;
       overlay.classList.remove("open");
@@ -169,6 +228,7 @@ import { stopRecordingUI } from "./voice.js";
       const subject = currentSubject();
       if (!subject) { toast("Prvo izaberi ili dodaj predmet.", "error"); return; }
       setMenu(false);
+      if (!confirm("Ovo pravi kartice iz ispitnih fajlova, ne iz udžbenika, i može udvostručiti postojeće. Nastaviti?")) return;
       setBusy(true);
       createFlashBtn.classList.add("loading");
       showJob("Krećem s izradom pitanja za predmet '" + subject + "'…");
@@ -228,14 +288,14 @@ import { stopRecordingUI } from "./voice.js";
       getFlashBtn.classList.add("loading");
       try {
         const limit = currentLimit();
-        const res = await fetch(API_BASE + "/flash-cards/?subject=" + encodeURIComponent(subject) + "&limit=" + limit);
+        const res = await fetch(API_BASE + "/flash-cards/session?subject=" + encodeURIComponent(subject) + "&limit=" + limit);
         if (!res.ok) throw new Error(await apiDetail(res));
         const data = await res.json();
         state.cards = normalizeCards(data);
         if (state.cards.length) {
           state.idx = 0; resetCards(); showCard(); openCards();
         } else {
-          toast("Nema sačuvanih kartica za predmet '" + subject + "'. Prvo klikni 'Kreiraj kartice'.", "error");
+          toast("Za danas je sve urađeno. Nove kartice možeš zatražiti u razgovoru.", "ok");
         }
       } catch (e) {
         toast(e.message || "Greška pri dohvaćanju kartica.", "error");
@@ -243,6 +303,15 @@ import { stopRecordingUI } from "./voice.js";
         getFlashBtn.classList.remove("loading");
         setBusy(false);
       }
+    }
+    export async function practiceCards(ids) {
+      try {
+        const query = ids.slice(0, 100).map((i) => "ids=" + i).join("&");
+        const res = await fetch(API_BASE + "/flash-cards/by-ids?" + query);
+        if (!res.ok) throw new Error(await apiDetail(res));
+        state.cards = normalizeCards(await res.json());
+        if (state.cards.length) { state.idx = 0; showCard(); openCards(); }
+      } catch (e) { toast(e.message || "Greška pri dohvaćanju kartica.", "error"); }
     }
     answerEls.check.onclick = async () => {
       const c = state.cards[state.idx];
@@ -252,6 +321,8 @@ import { stopRecordingUI } from "./voice.js";
       const btn=answerEls.check; const orig=btn.textContent; btn.disabled=true; btn.textContent="Ocjenjujem…";
       answerEls.verdict.hidden = false;
       answerEls.verdict.textContent = "Ocjenjivanje…";
+      c.attempted = true;
+      c.attempt = { user_answer: userAnswer };
       try {
         const res = await fetch(API_BASE + "/flash-cards/" + c.id + "/evaluate", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -268,13 +339,18 @@ import { stopRecordingUI } from "./voice.js";
         answerEls.verdict.innerHTML =
           '<div class="fc-verdict-head"><strong class="fc-verdict-word ' + wordCls + '">' + verdict + '</strong>' + scoreBadge +
           '<span class="fc-verdict-pct">sigurnost ' + pct + '%</span></div>' +
-          (r.reference_answer ? '<div class="fc-verdict-ref"><strong>Referentni odgovor:</strong> ' + md(r.reference_answer) + '</div>' : "") +
-          (r.due_at ? '<div class="fc-verdict-ref">Sljedeće ponavljanje: ' + esc(new Date(r.due_at).toLocaleString()) + '</div>' : "");
+          (r.reference_answer ? '<div class="fc-verdict-ref"><strong>Referentni odgovor:</strong> ' + md(r.reference_answer) + '</div>' : "");
+        c.suggested = r.suggested_rating;
+        c.attempt = { user_answer: userAnswer, probability: r.probability, score: score };
         if (r.reference_answer) { c.a = r.reference_answer; $("fcBack").innerHTML = renderAnswer(c); }
-        const focusTarget = $("fcNewSeries").hidden ? $("fcNext") : $("fcNewSeries");
-        if (focusTarget && !focusTarget.disabled) focusTarget.focus();
+        $("fcReference").hidden = false;
+        showRating(c);
+        $("fcRate").querySelector(".primary")?.focus();
       } catch (e) {
-        answerEls.verdict.textContent = ""; answerEls.verdict.hidden = true;
+        answerEls.verdict.textContent = "Ocjenjivanje trenutno ne radi. Uporedi s odgovorom i ocijeni se sama.";
+        c.selfGrade = true;
+        $("fcReference").hidden = false;
+        showRating(c);
         toast(e.message || "Provjera nije uspjela.", "error");
       } finally { btn.disabled=false; btn.textContent=orig; }
     };
@@ -288,6 +364,25 @@ import { stopRecordingUI } from "./voice.js";
     $("fcEditCancel")?.addEventListener("click",()=>{ hideEdit(); });
     $("fcEditForm")?.addEventListener("submit",async(e)=>{ e.preventDefault(); const c=state.cards[state.idx]; if(!c||c.id==null)return; const q=$("fcEditQ").value.trim(), a=$("fcEditA").value.trim(); if(!q||!a){$("fcEditMsg").textContent="Pitanje i odgovor su obavezni.";return;} $("fcEditSave").disabled=true; try{ const r=await fetch(API_BASE+"/flash-cards/"+c.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,answers:[a]})}); if(!r.ok)throw new Error(await apiDetail(r)); const u=await r.json(); c.q=u.question||q; c.a=a; hideEdit(); showCard(); toast("Kartica spremljena.","ok"); }catch(err){$("fcEditMsg").textContent=err.message;} finally{$("fcEditSave").disabled=false;} });
     $("fcDeleteBtn")?.addEventListener("click",async()=>{ const c=state.cards[state.idx]; if(!c||c.id==null){toast("Kartica nema ID.","error");return;} if(!confirm("Obriši ovu karticu?"))return; try{ const r=await fetch(API_BASE+"/flash-cards/"+c.id,{method:"DELETE"}); if(!r.ok&&r.status!==204)throw new Error(await apiDetail(r)); state.cards.splice(state.idx,1); if(!state.cards.length){closeCards();toast("Nema više kartica.","ok");return;} state.idx=Math.min(state.idx,state.cards.length-1); showCard(); toast("Kartica obrisana.","ok"); }catch(err){toast(err.message||"Brisanje nije uspjelo.","error");} });
+    $("fcReportBtn").onclick = async () => {
+      const c = state.cards[state.idx];
+      if (!c || c.id == null) return;
+      const note = prompt("Šta nije u redu s karticom? (može ostati prazno)");
+      if (note === null) return;
+      try {
+        const res = await fetch(API_BASE + "/flash-cards/" + c.id + "/report", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ note })
+        });
+        if (!res.ok) throw new Error(await apiDetail(res));
+        state.cards.splice(state.idx, 1);
+        toast("Kartica je prijavljena i više se ne prikazuje.", "ok");
+        loadStats();
+        if (!state.cards.length) { closeCards(); return; }
+        state.idx = Math.min(state.idx, state.cards.length - 1);
+        showCard();
+      } catch (e) { toast(e.message || "Prijava nije uspjela.", "error"); }
+    };
     $("fcClose").onclick = closeCards;
     overlay.addEventListener("click", (e) => { if (e.target === overlay) closeCards(); });
 
@@ -297,6 +392,7 @@ import { stopRecordingUI } from "./voice.js";
       if (e.target.closest("textarea, input, select")) return;
       if (e.key === "ArrowRight") step(1);
       else if (e.key === "ArrowLeft") step(-1);
+      else if (/^[1-4]$/.test(e.key) && !$("fcRate").hidden) rate(Number(e.key));
     });
     document.addEventListener("keydown",e=>{ ["genOverlay","subjOverlay","confirmOverlay"].forEach(id=>{const o=$(id); if(o&&!o.hidden){ trapFocus(o,e); if(e.key==="Escape"){o.hidden=true;o.classList.remove("open");} }}); if(overlay.classList.contains("open")) trapFocus(modal,e); });
     createFlashBtn.onclick = createFlashCards;

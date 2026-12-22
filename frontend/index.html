@@ -7,6 +7,9 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f6f5">
   <title>Štreber — Početna</title>
+  <link rel="icon" href="assets/favicon.ico" sizes="32x32 16x16">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
@@ -23,11 +26,7 @@
         <div class="title">
           <h1><button class="btn" id="brandBtn" type="button"
               style="font-size:15px;font-weight:600;padding:1px 3px 1px 1px">
-              <svg class="logo" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 6.5C10 5 7 4.5 4 4.8v12.6c3-.3 6 .2 8 1.7 2-1.5 5-2 8-1.7V4.8c-3-.3-6 .2-8 1.7z" />
-                <path d="M12 6.5v12.6" />
-              </svg>
+              <span class="logo" role="img" aria-label="Štreber logo"></span>
               <span>Štreber</span></button></h1>
         </div>
       </div>
@@ -114,7 +113,12 @@
           <input class="fc-limit-custom" id="fcLimitCustom" type="number" min="1" max="100" step="1" value="10"
             aria-label="Prilagođen broj kartica (1–100)" title="Prilagođen broj kartica (1–100)" hidden>
         </label>
-        <button class="btn primary" id="startFlashBtn" type="button" title="Vježbaj kartice">Započni vježbu</button>
+        <button class="btn primary" id="startFlashBtn" type="button" title="Vježbaj kartice">Vježbaj</button>
+        <label class="fc-limit-wrap" for="genChapter" id="genChapterWrap" hidden>Nove kartice iz poglavlja:
+          <select class="subject-select" id="genChapter"></select>
+        </label>
+        <button class="btn" id="genChapterBtn" type="button" hidden>Napravi kartice</button>
+        <span class="fc-record-info" id="genNoBook" hidden>Za ovaj predmet još nema udžbenika po poglavljima.</span>
       </div>
     </section>
 
@@ -163,7 +167,7 @@
   <div class="overlay" id="overlay">
     <div class="modal" id="fcModal" role="dialog" aria-modal="true" aria-label="Kartice">
       <div class="fc-top">
-        <span id="fcCount" aria-live="polite"></span> <span class="stat-pill" id="fcStatus"></span> <button class="btn" id="fcEditBtn" type="button" aria-expanded="false" aria-controls="fcEditSection">Uredi</button> <button class="btn" id="fcDeleteBtn" type="button">Obriši</button>
+        <span id="fcCount" aria-live="polite"></span> <span class="stat-pill" id="fcStatus"></span> <button class="btn" id="fcEditBtn" type="button" aria-expanded="false" aria-controls="fcEditSection">Uredi</button> <button class="btn" id="fcDeleteBtn" type="button">Obriši</button> <button class="btn" id="fcReportBtn" type="button" title="Netačna ili nejasna kartica">Prijavi</button>
         <button class="btn" id="fcClose" type="button" aria-label="Zatvori kartice (Esc)">Zatvori
           <kbd>Esc</kbd></button>
       </div>
@@ -177,6 +181,7 @@
         <div class="fc-reference-box" id="fcReference" hidden>
           <h3>Referentni odgovor</h3>
           <div id="fcBack"></div>
+          <div class="fc-source" id="fcSource" hidden></div>
         </div>
         <div class="fc-edit-section" id="fcEditSection" hidden>
           <form class="fc-edit" id="fcEditForm"><label>Pitanje<textarea id="fcEditQ" rows="3"></textarea></label><label>Odgovor<textarea id="fcEditA" rows="4"></textarea></label><div style="display:flex;gap:8px;align-items:center"><button class="btn primary" id="fcEditSave" type="submit">Spremi</button><button class="btn" id="fcEditCancel" type="button">Odustani</button><span class="fc-edit-msg" id="fcEditMsg" role="status"></span></div></form>
@@ -189,6 +194,13 @@
           </div>
           <span class="fc-record-info" id="fcRecordInfo" aria-live="polite"></span>
           <div class="fc-verdict" id="fcVerdict" aria-live="polite" hidden></div>
+          <div class="fc-rate" id="fcRate" role="group" aria-label="Koliko si znala" hidden>
+            <span class="fc-rate-label" id="fcRateLabel">Koliko si znala?</span>
+            <button class="btn" type="button" data-rating="1">1 · Ponovo</button>
+            <button class="btn" type="button" data-rating="2">2 · Teško</button>
+            <button class="btn" type="button" data-rating="3">3 · Dobro</button>
+            <button class="btn" type="button" data-rating="4">4 · Lako</button>
+          </div>
         </div>
       </div>
       <div class="fc-nav">

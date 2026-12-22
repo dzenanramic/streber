@@ -4,6 +4,7 @@ import { $, toast, esc, stampNow } from "../utils/dom.js";
 import { md, strongFirst } from "../utils/markdown.js";
 import { COPY_ICON, DONE_ICON, RETRY_ICON, ERROR_ICON, miniButton, copyText } from "../utils/clipboard.js";
 import { setMenu } from "./menu.js";
+import { isCardRequest, isQuizRequest, startQuiz, requestCards, offerCards } from "./generate.js";
     export function setBusy(v) {
       state.busy = v;
       syncNewChat();
@@ -129,6 +130,13 @@ import { setMenu } from "./menu.js";
       input.style.height = "auto";
       updateSend();
 
+      const quiz = isQuizRequest(text);
+      if (quiz || isCardRequest(text)) {
+        try { await (quiz ? startQuiz(text) : requestCards(text)); }
+        finally { setBusy(false); input.focus(); }
+        return;
+      }
+
       const pending = addMessage("assistant", "", { pending: true });
       try {
         const res = await fetch(API_BASE + "/question/stream", {
@@ -148,6 +156,7 @@ import { setMenu } from "./menu.js";
         stopWait();
         fill(pending.m, pending.bubble, pending.meta, "assistant", answer);
         persist("assistant", answer, pending.t.textContent, srcNames); if(srcNames.length&&pending.m){const d=document.createElement("div");d.className="sources";d.setAttribute("aria-label","Izvori");srcNames.forEach(n=>{const c=document.createElement("span");c.className="src-chip";c.textContent=n;d.appendChild(c);});pending.m.appendChild(d);}
+        offerCards(pending.m, sources);
         scrollDown();
       } catch (e) {
         stopWait();

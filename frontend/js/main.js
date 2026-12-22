@@ -7,6 +7,7 @@ import "./features/subjects.js";
 import "./features/flashcards.js";
 import "./features/voice.js";
 import "./features/library.js";
+import "./features/generate.js";
 import { restore } from "./features/chat.js";
 import { loadSubjects, loadStats } from "./features/subjects.js";
 import { showView } from "./features/views.js";
