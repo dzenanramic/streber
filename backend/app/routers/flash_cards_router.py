@@ -18,10 +18,13 @@ from ..schemas.flash_cards_schema import (
     EvaluateAnswerOut,
     FlashCardOut,
     FlashCardUpdate,
+    ReportIn,
+    ReviewIn,
+    ReviewOut,
 )
 from ..services.book_service import BookService, UploadRejected, save_uploaded_book
 from ..services.flash_card_service import FlashCardService
-from ..services.fsrs_service import apply_rating, rating_from
+from ..services.fsrs_service import rating_from
 from ..services.subject_service import SubjectService, normalize_subject
 
 logger = get_logger(__name__)
@@ -86,7 +89,7 @@ async def upload_subject_files(subject: str, files: list[UploadFile] = File(...)
     results = []
     for upload in files:
         try:
-            results.append(await save_uploaded_book(upload, folder, limit, allowed=allowed, db=db, subject=name, roots=[folder]))
+            results.append(await save_uploaded_book(upload, folder, limit, allowed=allowed, db=db, subject=name))
         except UploadRejected as e:
             raise HTTPException(e.status_code, e.detail) from e
     return {"subject": name, "uploaded": results, "count": len(results)}
@@ -177,7 +180,7 @@ def create_flash_cards(
 ):
     flash_card_repository = FlashCardsRepository(db=db)
     book_service, flash_card_service = service
-    summary = None
+    summary: dict = {}
     for event in iter_create_flash_cards(book_service, flash_card_service, flash_card_repository):
         if event["event"] == "done":
             summary = event
@@ -231,11 +234,30 @@ def get_cards(
 
 
 @router.get("/due", response_model=list[FlashCardOut])
-def due_cards(subject: str|None=Query(None), limit:int=Query(20,ge=1,le=200), db=Depends(get_db)):
-    return FlashCardsRepository(db=db).due_flash_cards(subject=subject,limit=limit)
+def due_cards(subject: str | None = Query(None), limit: int = Query(20, ge=1, le=200),
+              db=Depends(get_db)):
+    return FlashCardsRepository(db=db).due_flash_cards(subject=subject, limit=limit)
+
+
+@router.get("/session", response_model=list[FlashCardOut])
+def practice_session(subject: str = Query(..., min_length=1), limit: int = Query(20, ge=1, le=100),
+                     settings=Depends(get_settings), db=Depends(get_db)):
+    """Daily practice: due cards first, then today's new ones. No repeats."""
+    return FlashCardsRepository(db=db).session(
+        normalize_subject(subject), limit, settings.new_cards_per_day, settings.timezone
+    )
+
+
+@router.get("/by-ids", response_model=list[FlashCardOut])
+def cards_by_ids(ids: list[int] = Query(..., max_length=100), db=Depends(get_db)):
+    return FlashCardsRepository(db=db).cards_by_ids(ids)
+
+
 @router.get("/stats")
-def card_stats(subject: str|None=Query(None), db=Depends(get_db)):
-    return FlashCardsRepository(db=db).stats(subject=subject)
+def card_stats(subject: str | None = Query(None), settings=Depends(get_settings), db=Depends(get_db)):
+    return FlashCardsRepository(db=db).stats(subject, settings.new_cards_per_day, settings.timezone)
+
+
 @router.put("/{card_id}", response_model=FlashCardOut)
 def update_card(card_id:int, payload:FlashCardUpdate, db=Depends(get_db)):
     repo=FlashCardsRepository(db=db); card=repo.get_flash_card(card_id)
@@ -246,6 +268,13 @@ def delete_card(card_id:int, db=Depends(get_db)):
     repo=FlashCardsRepository(db=db); card=repo.get_flash_card(card_id)
     if card is None: raise HTTPException(404,"Kartica nije pronađena")
     repo.delete_flash_card(card)
+def _card_or_404(repo: FlashCardsRepository, card_id: int):
+    card = repo.get_flash_card(card_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="Kartica nije pronađena")
+    return card
+
+
 @router.post("/{card_id}/evaluate", response_model=EvaluateAnswerOut)
 async def evaluate_answer(
     card_id: int,
@@ -253,19 +282,36 @@ async def evaluate_answer(
     jev: JevClient = Depends(get_jev_client),
     db=Depends(get_db),
 ):
-    """Ocijeni korisnikov odgovor (Jev) i vrati referentni odgovor."""
-    repo = FlashCardsRepository(db=db)
-    card = repo.get_flash_card(card_id)
-    if card is None:
-        raise HTTPException(status_code=404, detail="Kartica nije pronađena")
+    """Ocijeni odgovor (Jev) i predloži ocjenu. Ništa se ne zakazuje."""
+    card = _card_or_404(FlashCardsRepository(db=db), card_id)
     reference = card.answers[0] if card.answers else ""
     try:
         result = await jev.evaluate_answer(card.question, reference, payload.user_answer)
     except JevError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    probability = result["probability"]; score=result.get("score")
-    rating=rating_from(probability, score)
-    try: apply_rating(card, rating, retention=get_settings().fsrs_desired_retention)
-    except Exception: logger.exception("FSRS scheduling failed for card %s",card_id)
-    repo.add_review_log(card_id=card.id, rating=rating, user_answer=payload.user_answer, probability=float(probability), score=int(score) if score is not None else None)
-    return EvaluateAnswerOut(is_correct=probability>=0.5, probability=probability, score=score, reference_answer=reference, rating=rating, due_at=card.due_at.isoformat() if card.due_at else None, state=card.state, reps=card.reps)
+    probability = result["probability"]
+    score = result.get("score")
+    return EvaluateAnswerOut(
+        is_correct=probability >= 0.5, probability=probability, score=score,
+        reference_answer=reference, suggested_rating=rating_from(probability, score),
+    )
+
+
+@router.post("/{card_id}/review", response_model=ReviewOut)
+def review_card(card_id: int, payload: ReviewIn, settings=Depends(get_settings), db=Depends(get_db)):
+    repo = FlashCardsRepository(db=db)
+    card = _card_or_404(repo, card_id)
+    rating = 1 if payload.revealed else payload.rating
+    progress = repo.review(
+        card, rating, settings.fsrs_desired_retention, user_answer=payload.user_answer,
+        probability=payload.probability, score=payload.score,
+    )
+    assert progress.due_at is not None  # set by the scheduler
+    return ReviewOut(rating=rating, due_at=progress.due_at, state=progress.state, reps=progress.reps)
+
+
+@router.post("/{card_id}/report", status_code=204)
+def report_card(card_id: int, payload: ReportIn, db=Depends(get_db)):
+    """Hide a card the student does not trust until someone checks it."""
+    repo = FlashCardsRepository(db=db)
+    repo.report(_card_or_404(repo, card_id), payload.note)

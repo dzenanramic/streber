@@ -8,6 +8,9 @@ class SourceOut(BaseModel):
     file_path: str | None = None
     score: float | None = None
     text: str = ""
+    section_id: int | None = None
+    chapter: str | None = None
+    page: int | None = None
 class QuestionOut(BaseModel):
     answer: str
     sources: list[SourceOut] = []

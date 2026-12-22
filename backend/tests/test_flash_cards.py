@@ -145,7 +145,7 @@ def test_create_is_idempotent(repo):
     second = repo.create_flash_card(_card())
     assert first is not None
     assert second is None
-    assert len(repo.list_flash_cards("patologija", limit=100)) == 100  # manje kartica nego limit -> ciklusi ponavljanja
+    assert len(repo.list_flash_cards("patologija", limit=100)) == 1  # bez ponavljanja
 
 
 def test_list_pagination(repo):
@@ -255,7 +255,7 @@ def test_subjects_api_flow(client):
     assert r.status_code == 409
 
     r = c.get("/flash-cards/?subject=patologija")
-    assert r.status_code == 200 and len(r.json()) == 10  # default limit 10, 1 kartica se ponavlja
+    assert r.status_code == 200 and len(r.json()) == 1  # nema ponavljanja do limita
 
 
 # --- progress generator + SSE stream -----------------------------------------
@@ -344,7 +344,7 @@ def test_generator_forces_folder_subject(tmp_path):
     books = _FakeBooks([tmp_path / "a.docx"])
     books.route = Path("farmakologija")
     list(iter_create_flash_cards(books, _WrongSubjectSvc(), repo))
-    assert len(repo.list_flash_cards("farmakologija", limit=10)) == 10  # 1 kartica se ponavlja do limita
+    assert len(repo.list_flash_cards("farmakologija", limit=10)) == 1
     assert repo.list_flash_cards("pedijatrija", limit=10) == []
     session.close()
 

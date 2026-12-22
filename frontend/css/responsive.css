@@ -18,8 +18,35 @@
         display: none
       }
 
+      /* one row; "Novi razgovor" wraps below only in chat */
+      .masthead {
+        flex-wrap: wrap;
+        gap: 8px 4px
+      }
+
+      .brand {
+        flex: 1 1 0;
+        gap: 4px
+      }
+
+      .brand .title {
+        padding-right: 4px
+      }
+
+      .subject-select#subjectSelect {
+        min-width: 0;
+        max-width: 130px;
+        padding: 0 28px 0 8px
+      }
+
       .actions {
-        gap: 0
+        display: contents
+      }
+
+      #newChatBtn {
+        order: 1;
+        flex-basis: 100%;
+        justify-content: flex-start
       }
 
       .btn {
@@ -53,6 +80,8 @@
 
       #fcModal .btn { height: 44px }
 
+      #fcModal .fc-icon { width: 44px }
+
       #fcModal #fcRecord { height: 44px }
 
       #fcModal .fc-body { gap: 16px; padding: 20px 16px 16px }
@@ -84,8 +113,12 @@
         font-size: 34px
       }
 
-      .home-grid {
-        grid-template-columns: repeat(2, minmax(0, 170px))
+      .fc-launch {
+        padding: 16px
+      }
+
+      .fc-launch .btn {
+        min-width: 0
       }
 
       .home-card {
@@ -116,3 +149,6 @@
       }
 
     }
+
+/* jako uski ekrani: samo znak, da ime predmeta stane cijelo */
+@media (max-width:380px) { #brandBtn > span:not(.logo) { display: none } }

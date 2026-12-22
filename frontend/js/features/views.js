@@ -15,6 +15,6 @@ import { $ } from "../utils/dom.js";
       const open = panel.hidden;
       panel.hidden = !open;
       $("homeCardsBtn").setAttribute("aria-expanded", String(open));
-      if (open) $("fcLimit")?.focus();
+      if (open) $("fcLimit").querySelector("input:checked")?.focus();
     };
     $("brandBtn").onclick = () => showView("home");

@@ -5,6 +5,7 @@ from llama_index.core import Document, StorageContext, VectorStoreIndex
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.vector_stores.postgres import PGVectorStore
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from ..config import Settings
 from ..database import engine
@@ -58,7 +59,7 @@ class BookRepository:
                     {"ids": node_ids},
                 ).fetchall()
             return {r[0] for r in rows}
-        except Exception:
+        except SQLAlchemyError:
             return set()  # table may not exist yet on a fresh DB
 
     def create_index(self, documents: list[Document]) -> VectorStoreIndex:

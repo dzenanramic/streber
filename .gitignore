@@ -1,1 +1,14 @@
 backups/
+__pycache__/
+*.py[oc]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+.env.*
+
+# Textbooks imported by chapter: too large for GitHub, and copyrighted.
+backend/data/books/Robbins*.pdf
+# Blind translator comparisons
+backend/data/comparisons/

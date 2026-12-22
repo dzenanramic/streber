@@ -35,6 +35,21 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 50 * 1024 * 1024
     allowed_book_extensions: tuple[str, ...] = (".pdf", ".docx")
     fsrs_desired_retention: float = 0.9
+    new_cards_per_day: int = 15
+    timezone: str = "Europe/Sarajevo"
+
+    # Served by the backend itself, so the browser needs no cross-origin access.
+    frontend_dir: str = str(BASE_DIR.parent / "frontend")
+    allowed_hosts: tuple[str, ...] = ("localhost", "127.0.0.1", "testserver")
+
+    # Card generation and translation.
+    card_model: str = "deepseek-flash"
+    translator: str = "deepseek"  # deepseek | muse | local
+    muse_base_url: str = ""
+    muse_model: str = ""
+    muse_api_key: str = ""
+    local_base_url: str = "http://localhost:11434/v1"
+    local_model: str = "qwen3:4b"
 
     enable_mcp: bool = True
     mcp_host: str = "127.0.0.1"

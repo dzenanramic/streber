@@ -1,4 +1,5 @@
 import hashlib
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -70,9 +71,13 @@ class FlashCardOut(BaseModel):
     reps: int = 0
     lapses: int = 0
     state: int = 0
-    due_at: str | None = None
+    due_at: datetime | None = None
     stability: float | None = None
     difficulty: float | None = None
+    status: str = "active"
+    page: int | None = None
+    passage: str | None = None
+    source: str | None = None
 
     model_config = {"from_attributes": True, "extra": "ignore"}
 
@@ -80,6 +85,11 @@ class FlashCardOut(BaseModel):
     @classmethod
     def _none_to_zero(cls, v):
         return 0 if v is None else v
+
+    @field_validator("due_at")
+    @classmethod
+    def _utc(cls, v):
+        return v.replace(tzinfo=UTC) if v is not None and v.tzinfo is None else v
 
 
 class EvaluateAnswerIn(BaseModel):
@@ -92,14 +102,33 @@ class EvaluateAnswerIn(BaseModel):
 
 
 class EvaluateAnswerOut(BaseModel):
+    """A grading suggestion. Nothing is scheduled until the review is sent."""
+
     is_correct: bool
     probability: float
     score: int | None = None
     reference_answer: str
-    rating: int | None = None
-    due_at: str | None = None
-    state: int | None = None
-    reps: int | None = None
+    suggested_rating: int
+
+
+class ReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=4)
+    # The answer was looked at before attempting it: that counts as "Again".
+    revealed: bool = False
+    user_answer: str = Field(default="", max_length=8000)
+    probability: float = Field(default=0.0, ge=0, le=1)
+    score: int | None = None
+
+
+class ReviewOut(BaseModel):
+    rating: int
+    due_at: datetime
+    state: int
+    reps: int
+
+
+class ReportIn(BaseModel):
+    note: str | None = Field(default=None, max_length=1000)
 
 
 class FlashCardUpdate(BaseModel):

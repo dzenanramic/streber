@@ -7,5 +7,9 @@ services:
       - ./backend/.env
     ports:
       - "127.0.0.1:8000:8000"
+    environment:
+      FRONTEND_DIR: /app/frontend
     volumes:
       - ./backend/data:/app/data
+      - ./frontend:/app/frontend:ro
+    restart: unless-stopped

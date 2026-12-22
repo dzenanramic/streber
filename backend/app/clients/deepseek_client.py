@@ -18,7 +18,7 @@ PRAVILA FORMATA:
 - Zatim, samo ako ima više stavki, navedi kratku listu (najviše 5 tačaka). Svaka tačka je jedna cjelovita rečenica.
 - Ne koristi naslove, tabele ni emotikone.
 - Nazive i latinske izraze piši kao u kontekstu, bez dodavanja novih.
-- Na kraju, u novom redu navedi dokumente koje si koristio.
+- Na kraju, u novom redu navedi dokumente koje si koristio, a za udžbenik i poglavlje i stranicu iz metapodataka.
 - Ne ponavljaj pitanje i ne počinji sa "Prema dostavljenom kontekstu".
 """
 

@@ -178,9 +178,32 @@ import { stopRecordingUI } from "./voice.js";
       const b = $("fcShowAnswer"); b.setAttribute("aria-expanded", String(show)); b.textContent = show ? "Sakrij odgovor" : "Prikaži odgovor";
       if (show) box.scrollIntoView({ block: "nearest" });
     }
+    /* Card options: the three-dots dropdown in the card header. */
+    const moreBtn = $("fcMoreBtn"), cardMenu = $("fcMenu");
+    const menuItems = [...cardMenu.querySelectorAll("button")];
+    function setCardMenu(open) {
+      cardMenu.hidden = !open;
+      moreBtn.setAttribute("aria-expanded", String(open));
+      if (open) menuItems[0].focus(); else if (cardMenu.contains(document.activeElement)) moreBtn.focus();
+    }
+    moreBtn.onclick = () => setCardMenu(cardMenu.hidden);
+    // Capture: the menu is closed before the chosen action runs.
+    cardMenu.addEventListener("click", (e) => { if (e.target.closest("button")) { moreBtn.focus(); setCardMenu(false); } }, true);
+    document.addEventListener("click", (e) => {
+      if (!cardMenu.hidden && !cardMenu.contains(e.target) && !moreBtn.contains(e.target)) setCardMenu(false);
+    });
+    cardMenu.addEventListener("keydown", (e) => {
+      const at = menuItems.indexOf(document.activeElement), n = menuItems.length;
+      if (e.key === "Escape" || e.key === "Tab") {
+        // Esc closes only the menu, not the whole card.
+        e.preventDefault(); e.stopPropagation(); moreBtn.focus(); setCardMenu(false);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault(); menuItems[(at + (e.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
+      }
+    });
     export function hideEdit() {
+      setCardMenu(false);
       const sec = $("fcEditSection"); if (sec) sec.hidden = true;
-      const b = $("fcEditBtn"); if (b) b.setAttribute("aria-expanded", "false");
       const m = $("fcEditMsg"); if (m) m.textContent = "";
     }
     export function openCards() {
@@ -198,29 +221,15 @@ import { stopRecordingUI } from "./voice.js";
       if (state.lastFocus && document.contains(state.lastFocus)) state.lastFocus.focus(); else input.focus();
     }
     export const FC_LIMIT_KEY = "streber.fcLimit";
-    export const fcLimitEl = $("fcLimit"), fcLimitCustomEl = $("fcLimitCustom");
-    export function clampLimit(n) { return Math.min(100, Math.max(1, Math.round(Number(n) || 10))); }
-    export function currentLimit() {
-      if (fcLimitEl && fcLimitEl.value === "custom") return clampLimit(fcLimitCustomEl?.value);
-      return clampLimit(fcLimitEl?.value || 10);
-    }
+    export const fcLimitInputs = [...document.querySelectorAll('input[name="fcLimit"]')];
+    export function currentLimit() { return Number(fcLimitInputs.find((i) => i.checked)?.value || 10); }
     export function persistLimit() { try { localStorage.setItem(FC_LIMIT_KEY, String(currentLimit())); } catch {} }
     export function restoreLimit() {
-      let saved = 10; try { saved = clampLimit(localStorage.getItem(FC_LIMIT_KEY)); } catch {}
-      const presets = ["5","10","15","20","30","50"];
-      if (fcLimitEl && presets.includes(String(saved))) fcLimitEl.value = String(saved);
-      else if (fcLimitEl) fcLimitEl.value = "custom";
-      if (fcLimitCustomEl) { fcLimitCustomEl.value = saved; fcLimitCustomEl.hidden = fcLimitEl?.value !== "custom"; }
+      let saved = ""; try { saved = localStorage.getItem(FC_LIMIT_KEY); } catch {}
+      const match = fcLimitInputs.find((i) => i.value === saved);
+      if (match) match.checked = true;
     }
-    fcLimitEl?.addEventListener("change", () => {
-      if (fcLimitCustomEl) fcLimitCustomEl.hidden = fcLimitEl.value !== "custom";
-      if (fcLimitEl.value === "custom") fcLimitCustomEl?.focus();
-      persistLimit();
-    });
-    fcLimitCustomEl?.addEventListener("change", () => {
-      fcLimitCustomEl.value = clampLimit(fcLimitCustomEl.value); persistLimit();
-    });
-    fcLimitCustomEl?.addEventListener("input", persistLimit);
+    fcLimitInputs.forEach((i) => i.addEventListener("change", persistLimit));
     restoreLimit();
     /* Create: POST /flash-cards/stream?subject=… — SSE stream, progress fajl po fajl */
     export async function createFlashCards() {
@@ -360,7 +369,7 @@ import { stopRecordingUI } from "./voice.js";
     $("fcNext").onclick = () => step(1);
     $("fcNewSeries").onclick = getFlashCards;
     $("fcDue").onclick = async (ev) => { const b=ev.currentTarget; const orig=b.textContent; b.disabled=true; b.textContent="Učitavanje…"; try{ const subject=currentSubject(); const res=await fetch(API_BASE+"/flash-cards/due?limit=20"+(subject?"&subject="+encodeURIComponent(subject):"")); if(!res.ok) throw new Error(await apiDetail(res)); const data=await res.json(); state.cards=normalizeCards(data); if(state.cards.length){state.idx=0;resetCards();showCard();openCards();} else toast("Nema kartica za ponavljanje.", "error"); }catch(e){ toast(e.message||"Učitavanje nije uspjelo.","error"); } finally{b.disabled=false;b.textContent=orig;} };
-    $("fcEditBtn")?.addEventListener("click",()=>{ const sec=$("fcEditSection"); if(sec && !sec.hidden){ hideEdit(); return; } const c=state.cards[state.idx]; if(!c||c.id==null){toast("Kartica nema ID.","error");return;} $("fcEditQ").value=c.q||""; $("fcEditA").value=c.a||(Array.isArray(c.answers)?c.answers[0]:"")||""; $("fcEditMsg").textContent=""; sec.hidden=false; $("fcEditBtn").setAttribute("aria-expanded","true"); sec.scrollIntoView({block:"nearest"}); $("fcEditQ").focus(); });
+    $("fcEditBtn")?.addEventListener("click",()=>{ const sec=$("fcEditSection"); if(sec && !sec.hidden){ hideEdit(); return; } const c=state.cards[state.idx]; if(!c||c.id==null){toast("Kartica nema ID.","error");return;} $("fcEditQ").value=c.q||""; $("fcEditA").value=c.a||(Array.isArray(c.answers)?c.answers[0]:"")||""; $("fcEditMsg").textContent=""; sec.hidden=false; sec.scrollIntoView({block:"nearest"}); $("fcEditQ").focus(); });
     $("fcEditCancel")?.addEventListener("click",()=>{ hideEdit(); });
     $("fcEditForm")?.addEventListener("submit",async(e)=>{ e.preventDefault(); const c=state.cards[state.idx]; if(!c||c.id==null)return; const q=$("fcEditQ").value.trim(), a=$("fcEditA").value.trim(); if(!q||!a){$("fcEditMsg").textContent="Pitanje i odgovor su obavezni.";return;} $("fcEditSave").disabled=true; try{ const r=await fetch(API_BASE+"/flash-cards/"+c.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,answers:[a]})}); if(!r.ok)throw new Error(await apiDetail(r)); const u=await r.json(); c.q=u.question||q; c.a=a; hideEdit(); showCard(); toast("Kartica spremljena.","ok"); }catch(err){$("fcEditMsg").textContent=err.message;} finally{$("fcEditSave").disabled=false;} });
     $("fcDeleteBtn")?.addEventListener("click",async()=>{ const c=state.cards[state.idx]; if(!c||c.id==null){toast("Kartica nema ID.","error");return;} if(!confirm("Obriši ovu karticu?"))return; try{ const r=await fetch(API_BASE+"/flash-cards/"+c.id,{method:"DELETE"}); if(!r.ok&&r.status!==204)throw new Error(await apiDetail(r)); state.cards.splice(state.idx,1); if(!state.cards.length){closeCards();toast("Nema više kartica.","ok");return;} state.idx=Math.min(state.idx,state.cards.length-1); showCard(); toast("Kartica obrisana.","ok"); }catch(err){toast(err.message||"Brisanje nije uspjelo.","error");} });

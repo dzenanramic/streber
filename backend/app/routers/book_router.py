@@ -3,11 +3,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from sqlalchemy.exc import SQLAlchemyError
 
 from ..config import Settings, get_settings
 from ..database import get_db
 from ..dependencies.book_dependencies import get_book_service
 from ..logging_config import get_logger
+from ..models.book_section import BookSection
 from ..models.indexed_book import IndexedBook
 from ..services.book_service import UploadRejected, save_uploaded_book
 
@@ -19,6 +21,11 @@ def _allowed(settings: Settings):
     return tuple(e.lower() for e in settings.allowed_book_extensions) if getattr(settings, "allowed_book_extensions", None) else (".pdf", ".docx")
 
 
+def _refuse_if_imported(db, digest: str):
+    if db.query(BookSection.id).filter_by(book_hash=digest).first():
+        raise HTTPException(409, "Ova knjiga je uvezena po poglavljima i kartice su vezane za nju. Ne može se obrisati ovdje.")
+
+
 @router.get("/")
 def list_books(service=Depends(get_book_service), db=Depends(get_db)):
     files = service.list_books()
@@ -27,7 +34,7 @@ def list_books(service=Depends(get_book_service), db=Depends(get_db)):
         rows = {r.file_path: r for r in db.query(IndexedBook).all()}
         by_name = {r.file_name: r for r in rows.values()}
         by_hash = {r.content_hash: r for r in rows.values() if r.content_hash}
-    except Exception:  # noqa: BLE001 - listing must work without DB
+    except SQLAlchemyError:  # listing must work without DB
         db.rollback(); by_name = {}; by_hash = {}
     from ..services.book_service import file_sha256
     books = []
@@ -36,7 +43,7 @@ def list_books(service=Depends(get_book_service), db=Depends(get_db)):
         r = rows.get(str(f)) or rows.get(f"books/{f.name}") or by_name.get(f.name)
         if r is None:
             try: r = by_hash.get(file_sha256(f))
-            except Exception: r = None
+            except OSError: r = None
         seen_names.add(f.name)
         books.append({
             "id": r.id if r else None, "file_name": f.name, "file_path": (r.file_path if r else f"books/{f.name}"),
@@ -76,7 +83,7 @@ async def upload_books(files: list[UploadFile] = File(...), service=Depends(get_
     results = []
     for upload in files:
         try:
-            saved = await save_uploaded_book(upload, dest, limit, allowed=_allowed(settings), db=db, roots=service.roots())
+            saved = await save_uploaded_book(upload, dest, limit, allowed=_allowed(settings), db=db)
         except UploadRejected as e:
             raise HTTPException(e.status_code, e.detail) from e
         result = {**saved, "status": "duplicate" if saved["duplicate"] else "saved", "indexed": False, "error": None}
@@ -97,6 +104,7 @@ async def upload_books(files: list[UploadFile] = File(...), service=Depends(get_
 def delete_book_by_id(book_id: int, service=Depends(get_book_service), db=Depends(get_db)):
     row = db.query(IndexedBook).filter_by(id=book_id).first()
     if not row: raise HTTPException(404, "Knjiga nije pronađena")
+    _refuse_if_imported(db, row.content_hash)
     path = Path(row.file_path)
     if not path.is_absolute(): path = next((Path(r)/path.name for r in service.roots() if (Path(r)/path.name).exists()), Path(service.roots()[-1])/path.name)
     digest, fname = row.content_hash, row.file_name
@@ -117,6 +125,7 @@ def delete_book(name: str = Query(...), service=Depends(get_book_service), db=De
         if cand.parent == root and cand.is_file():
             row = db.query(IndexedBook).filter_by(file_name=cand.name).first()
             if row:
+                _refuse_if_imported(db, row.content_hash)
                 try: service.vector_repository.delete_vectors_by_hash(row.content_hash)
                 except Exception: logger.exception("Vector deletion failed for %s", cand.name)
                 db.delete(row); db.commit()

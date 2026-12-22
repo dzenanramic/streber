@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/modals.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
-<body>
+<body data-view="home">
   <div class="wrap">
     <header class="masthead">
       <div class="brand">
@@ -29,12 +29,12 @@
               <span class="logo" role="img" aria-label="Štreber logo"></span>
               <span>Štreber</span></button></h1>
         </div>
+        <select class="subject-select" id="subjectSelect" aria-label="Predmet za kartice"
+          title="Predmet za kartice"></select>
       </div>
 
       <div class="actions">
         <button class="btn" id="newChatBtn" type="button" disabled>+ Novi razgovor</button>
-        <select class="subject-select" id="subjectSelect" aria-label="Predmet za kartice"
-          title="Predmet za kartice"></select>
         <button class="btn icon-btn" id="themeBtn" type="button" aria-label="Promijeni temu" title="Promijeni temu">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
@@ -43,11 +43,10 @@
 
         <button class="btn" id="libraryBtn" type="button">Biblioteka</button>
         <div class="menu-wrap">
-          <button class="btn" id="menuBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"
-            title="Više opcija">
-            <span>⋯</span>
-            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 9l6 6 6-6" />
+          <button class="btn icon-btn" id="menuBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"
+            title="Više opcija" aria-label="Više opcija">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h.01M12 12h.01M19 12h.01" />
             </svg>
           </button>
           <div class="menu" id="menu" role="menu" aria-labelledby="menuBtn" hidden>
@@ -104,17 +103,16 @@
         </button>
       </div>
       <div class="fc-launch" id="fcLaunch" hidden>
-        <label class="fc-limit-wrap" for="fcLimit">Broj kartica:
-          <select class="subject-select fc-limit-select" id="fcLimit" aria-label="Broj kartica" title="Broj kartica u seriji">
-            <option value="5">5</option><option value="10" selected>10</option><option value="15">15</option>
-            <option value="20">20</option><option value="30">30</option><option value="50">50</option>
-            <option value="custom">Prilagođeno…</option>
-          </select>
-          <input class="fc-limit-custom" id="fcLimitCustom" type="number" min="1" max="100" step="1" value="10"
-            aria-label="Prilagođen broj kartica (1–100)" title="Prilagođen broj kartica (1–100)" hidden>
-        </label>
+        <fieldset class="fc-field" id="fcLimit">
+          <legend>Broj kartica</legend>
+          <div class="fc-segment">
+            <label><input type="radio" name="fcLimit" value="10" checked><span>10</span></label>
+            <label><input type="radio" name="fcLimit" value="20"><span>20</span></label>
+            <label><input type="radio" name="fcLimit" value="30"><span>30</span></label>
+          </div>
+        </fieldset>
         <button class="btn primary" id="startFlashBtn" type="button" title="Vježbaj kartice">Vježbaj</button>
-        <label class="fc-limit-wrap" for="genChapter" id="genChapterWrap" hidden>Nove kartice iz poglavlja:
+        <label class="fc-field" for="genChapter" id="genChapterWrap" hidden>Nove kartice iz poglavlja
           <select class="subject-select" id="genChapter"></select>
         </label>
         <button class="btn" id="genChapterBtn" type="button" hidden>Napravi kartice</button>
@@ -167,9 +165,33 @@
   <div class="overlay" id="overlay">
     <div class="modal" id="fcModal" role="dialog" aria-modal="true" aria-label="Kartice">
       <div class="fc-top">
-        <span id="fcCount" aria-live="polite"></span> <span class="stat-pill" id="fcStatus"></span> <button class="btn" id="fcEditBtn" type="button" aria-expanded="false" aria-controls="fcEditSection">Uredi</button> <button class="btn" id="fcDeleteBtn" type="button">Obriši</button> <button class="btn" id="fcReportBtn" type="button" title="Netačna ili nejasna kartica">Prijavi</button>
-        <button class="btn" id="fcClose" type="button" aria-label="Zatvori kartice (Esc)">Zatvori
-          <kbd>Esc</kbd></button>
+        <div class="fc-top-info">
+          <span id="fcCount" aria-live="polite"></span> <span class="stat-pill" id="fcStatus"></span>
+        </div>
+        <div class="fc-top-actions">
+          <div class="menu-wrap">
+            <button class="btn fc-icon" id="fcMoreBtn" type="button" aria-label="Opcije kartice" title="Opcije kartice" aria-haspopup="menu" aria-expanded="false" aria-controls="fcMenu">
+              <svg class="dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+            </button>
+            <div class="menu" id="fcMenu" role="menu" aria-label="Opcije kartice" hidden>
+              <button class="menu-item" id="fcEditBtn" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" /></svg>
+                <span><b>Uredi</b></span>
+              </button>
+              <button class="menu-item" id="fcReportBtn" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.5 3 4.5H5" /></svg>
+                <span><b>Prijavi grešku</b></span>
+              </button>
+              <button class="menu-item danger" id="fcDeleteBtn" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+                <span><b>Obriši</b></span>
+              </button>
+            </div>
+          </div>
+          <button class="btn fc-icon" id="fcClose" type="button" aria-label="Zatvori kartice" title="Zatvori (Esc)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
       </div>
       <div class="progress" role="progressbar" id="fcProgress" aria-label="Napredak" aria-valuemin="0"
         aria-valuemax="100" aria-valuenow="0"><i id="fcBar"></i></div>

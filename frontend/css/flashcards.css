@@ -73,9 +73,21 @@
       min-height: 52px;
       padding: 8px 12px 8px 20px;
       border-bottom: 1px solid var(--line);
-      color: var(--ink);
-      flex-wrap: wrap
+      color: var(--ink)
     }
+
+.fc-top-info, .fc-top-actions { display: flex; align-items: center; gap: 10px }
+
+.fc-top-actions { gap: 4px }
+
+/* square icon buttons: card options and close */
+#fcModal .fc-icon { width: 38px; padding: 0; justify-content: center }
+
+#fcMenu { width: 200px }
+
+#fcModal .fc-icon .dots { fill: currentColor; stroke: none }
+
+#fcModal .fc-icon[aria-expanded="true"] { background: var(--accent-soft) }
 
 #fcModal .fc-top .btn { color: var(--ink) }
 
@@ -276,9 +288,9 @@
       flex-shrink: 0
     }
 
-#fcModal .fc-nav .btn { color: var(--ink) }
+#fcModal .fc-nav .btn:not(.primary) { color: var(--ink) }
 
-#fcModal .fc-nav .btn:hover:not(:disabled) { background: var(--accent-soft) }
+#fcModal .fc-nav .btn:not(.primary):hover:not(:disabled) { background: var(--accent-soft) }
 
 /* primary button colours come from .btn.primary in base.css (white on accent;
    dark text on the light accent in dark theme) */
@@ -300,5 +312,5 @@
 .fc-source blockquote { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid currentColor; }
 .gen-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 #genChapterWrap[hidden], #genChapterBtn[hidden] { display: none; }
-.home-card .stat-pill { white-space: normal; }
+.home-card .stat-pill { white-space: normal; margin-top: auto; padding: 0; background: none; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
 #genNoBook[hidden] { display: none; }

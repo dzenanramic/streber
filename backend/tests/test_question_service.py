@@ -30,6 +30,7 @@ def test_retrieve_maps_nodes_to_chunks_and_forwards_top_k():
     with (
         patch("app.services.question_service.BookRepository") as mock_repo_cls,
         patch("app.services.question_service.VectorStoreIndex") as mock_index_cls,
+        patch("app.services.question_service.to_english", return_value="what is pathology?"),
     ):
         mock_repo_cls.return_value._get_vector_store.return_value = object()
         mock_index_cls.from_vector_store.return_value = fake_index
@@ -37,8 +38,11 @@ def test_retrieve_maps_nodes_to_chunks_and_forwards_top_k():
         service = QuestionService(settings=MagicMock(), embed_model=object())
         chunks = service.retrieve("sta je patologija?", top_k=5)
 
-    fake_index.as_retriever.assert_called_once_with(similarity_top_k=5)
-    fake_retriever.retrieve.assert_called_once_with("sta je patologija?")
+    assert fake_index.as_retriever.call_args_list[0].kwargs == {"similarity_top_k": 5}
+    assert fake_index.as_retriever.call_args_list[1].kwargs["similarity_top_k"] == 2
+    # The textbook is searched with the English wording.
+    assert [c.args[0] for c in fake_retriever.retrieve.call_args_list] == [
+        "sta je patologija?", "sta je patologija?", "what is pathology?"]
 
     assert len(chunks) == 2
     assert chunks[0].text == "prvi tekst"

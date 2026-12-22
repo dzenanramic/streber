@@ -32,7 +32,7 @@ import { openLibrary, loadSubjFiles } from "./library.js";
       }
     }
 
-    export async function loadStats(){ const el=$("fcStatPill"); const subj=currentSubject(); try{ const r=await fetch(API_BASE+"/flash-cards/stats"+(subj?"?subject="+encodeURIComponent(subj):"")); if(!r.ok)throw new Error(""); const d=await r.json(); if(el) el.textContent=d.total+" kartica · "+d.due+" za ponavljanje · "+d.new_today+" novih danas"; }catch{ if(el) el.textContent=""; } }
+    export async function loadStats(){ const el=$("fcStatPill"); const subj=currentSubject(); try{ const r=await fetch(API_BASE+"/flash-cards/stats"+(subj?"?subject="+encodeURIComponent(subj):"")); if(!r.ok)throw new Error(""); const d=await r.json(); if(el) el.textContent=[d.due && d.due+" za ponavljanje", d.new_today && d.new_today+" novih danas"].filter(Boolean).join(" · ") || "Za danas je sve urađeno"; }catch{ if(el) el.textContent=""; } }
     subjectSelect.addEventListener("change", () => { localStorage.setItem("fcSubject", currentSubject()); loadStats(); document.dispatchEvent(new Event("subjectschanged")); });
     $("subjName")?.addEventListener("input",e=>{const n=normalizeName(e.target.value); $("subjPreview").textContent=n?("Bit će spremljen kao: "+n):""; $("subjErr").textContent="";});
     $("subjClose")?.addEventListener("click",()=>closeModal("subjOverlay"));

@@ -14,7 +14,7 @@ if config.config_file_name:
 
 from app.database import DATABASE_URL as APP_DATABASE_URL  # noqa: E402
 from app.database import Base  # noqa: E402
-from app.models import flash_cards_model, indexed_book, review_log  # noqa: E402,F401
+from app import models  # noqa: E402,F401
 
 url = os.environ.get("DATABASE_URL") or APP_DATABASE_URL or config.get_main_option("sqlalchemy.url")
 target_metadata = Base.metadata

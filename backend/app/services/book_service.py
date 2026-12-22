@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -32,7 +34,7 @@ class BookService:
     def vector_repository(self,v): self._repo=v
     def roots(self): return list(self.route) if isinstance(self.route,(list,tuple)) else [self.route]
     def list_books(self):
-        return [b for r in self.roots() if Path(r).exists() for b in sorted(Path(r).iterdir()) if b.is_file()]
+        return [b for r in self.roots() if Path(r).exists() for b in sorted(Path(r).iterdir()) if b.is_file() and not b.name.startswith(".")]
     def parse_books(self, books):
         docs=[]
         for b in books:
@@ -70,6 +72,8 @@ class BookService:
         to_index=[]; skipped=0
         for b in books:
             if b.suffix.lower() not in SUPPORTED: continue
+            if self.settings is not None and b.stat().st_size > self.settings.max_book_bytes:
+                skipped+=1; continue  # textbooks are imported by chapter (app.cli.import_book)
             digest=file_sha256(b)
             if db is not None:
                 row=db.query(IndexedBook).filter_by(content_hash=digest).first()
@@ -91,8 +95,14 @@ class BookService:
 class UploadRejected(Exception):
     def __init__(self, status_code, detail): super().__init__(detail); self.status_code=status_code; self.detail=detail
 
-async def save_uploaded_book(upload, target_dir, max_bytes, allowed=(".pdf",".docx"), db=None, subject=None, roots=()):
-    """Stream an UploadFile to disk hashing as we go. Returns dict incl. duplicate flag."""
+async def save_uploaded_book(upload, target_dir, max_bytes, allowed=(".pdf",".docx"), db=None, subject=None):
+    """Stream an upload to a temporary file, then move it into place.
+
+    An existing file is never overwritten or deleted: identical content in the
+    same folder is reported as a duplicate, a different file under the same
+    name is rejected. Only library uploads (no subject) are tracked in the
+    database, so a library book can also be added to a subject.
+    """
     from ..models.indexed_book import IndexedBook
     name = Path(upload.filename or "").name
     if not name: raise UploadRejected(422, "Nedostaje naziv fajla.")
@@ -103,44 +113,33 @@ async def save_uploaded_book(upload, target_dir, max_bytes, allowed=(".pdf",".do
     dest = target_dir / name
     if dest.resolve().parent != target_dir.resolve(): raise UploadRejected(422, "Neispravan naziv fajla.")
     h = hashlib.sha256(); size = 0
+    fd, tmp_name = tempfile.mkstemp(dir=target_dir, prefix=".upload-", suffix=".part")
+    tmp = Path(tmp_name)
     try:
-        with dest.open("wb") as out:
+        with os.fdopen(fd, "wb") as out:
             while chunk := await upload.read(1024*1024):
                 size += len(chunk)
                 if size > max_bytes: raise UploadRejected(413, "Fajl prevelik.")
                 h.update(chunk); out.write(chunk)
-    except BaseException:
-        dest.unlink(missing_ok=True); raise
-    if size == 0:
-        dest.unlink(missing_ok=True); raise UploadRejected(422, "Prazan fajl.")
-    digest = h.hexdigest()
-    # Duplicate: same hash already tracked (db) or already on disk under another root/name.
-    existing = None
-    if db is not None:
+        if size == 0: raise UploadRejected(422, "Prazan fajl.")
+        digest = h.hexdigest()
+        for f in target_dir.iterdir():
+            if f.is_file() and f.suffix.lower() in SUPPORTED and f.stat().st_size == size and file_sha256(f) == digest:
+                return {"file_name": f.name, "file_path": str(f), "content_hash": digest, "size_bytes": size, "duplicate": True}
         try:
-            existing = db.query(IndexedBook).filter_by(content_hash=digest).first()
-        except Exception:
-            logger.exception("Dedup lookup failed"); db.rollback()
-    if existing is None:
-        for r in roots or [target_dir]:
-            rp = Path(r)
-            if not rp.exists(): continue
-            for f in rp.iterdir():
-                if f.is_file() and f.suffix.lower() in SUPPORTED and f.resolve() != dest.resolve() and file_sha256(f) == digest:
-                    existing = f; break
-            if existing: break
-    if existing is not None:
-        dest.unlink(missing_ok=True)
-        ep = Path(existing.file_path) if hasattr(existing, "file_path") else Path(existing)
-        return {"file_name": ep.name, "file_path": str(ep), "content_hash": digest, "size_bytes": size, "duplicate": True}
-    if db is not None:
+            os.link(tmp, dest)  # atomic, fails if the name is taken
+        except FileExistsError:
+            raise UploadRejected(409, f"Fajl '{name}' već postoji s drugim sadržajem. Preimenuj ga pa otpremi ponovo.") from None
+    finally:
+        tmp.unlink(missing_ok=True)
+    rid = None
+    if db is not None and subject is None:
         try:
             row = db.query(IndexedBook).filter_by(file_path=f"books/{dest.name}").first() or IndexedBook(file_path=f"books/{dest.name}", file_name=dest.name, content_hash=digest)
-            row.content_hash = digest; row.size_bytes = size; row.subject = subject
+            if row.content_hash != digest: row.indexed_at = None; row.chunk_count = 0
+            row.content_hash = digest; row.size_bytes = size
             db.add(row); db.commit(); db.refresh(row)
             rid = row.id
         except Exception:
-            logger.exception("Book tracking failed"); db.rollback(); rid = None
-    else:
-        rid = None
+            logger.exception("Book tracking failed"); db.rollback()
     return {"file_name": dest.name, "file_path": str(dest), "content_hash": digest, "size_bytes": size, "duplicate": False, "id": rid}

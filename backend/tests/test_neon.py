@@ -7,8 +7,8 @@ from app.services.book_service import BookService
 
 
 def _settings(**kw):
-    base = dict(postgres_user="u", postgres_password="p", postgres_host="localhost",
-                postgres_port=5432, postgres_db="db", database_url="")
+    base = {"postgres_user": "u", "postgres_password": "p", "postgres_host": "localhost",
+            "postgres_port": 5432, "postgres_db": "db", "database_url": ""}
     base.update(kw)
     return Settings(**base)
 
