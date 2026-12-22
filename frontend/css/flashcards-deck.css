@@ -1,0 +1,117 @@
+/* The study card: card and deck, progress segments, writing surface, footer.
+   Loaded after responsive.css because it overrides the #fcModal rules there. */
+@font-face { font-family: "Card Literata"; src: url(../assets/fonts/literata-latin-opsz-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
+@font-face { font-family: "Card Literata"; src: url(../assets/fonts/literata-latin-ext-opsz-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1EFF }
+@font-face { font-family: "Card Schibsted"; src: url(../assets/fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
+@font-face { font-family: "Card Schibsted"; src: url(../assets/fonts/schibsted-grotesk-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1EFF }
+
+:root #fcModal {
+  --sans: "Card Schibsted", system-ui, sans-serif;
+  --serif: "Card Literata", Georgia, serif;
+  --card: var(--code-bg);
+  --r1: var(--err); --r2: color-mix(in srgb, var(--err) 45%, var(--muted)); --r3: color-mix(in srgb, var(--accent) 60%, var(--muted)); --r4: var(--accent);
+  width: min(720px, 100%);
+  border-radius: 24px;
+  font-family: var(--sans);
+}
+:root #fcModal button, :root #fcModal textarea { font-family: var(--sans) }
+
+/* header */
+:root #fcModal .fc-top { border-bottom: 0; padding: 14px 14px 10px 28px }
+:root #fcModal #fcCount { font-size: 17px; color: var(--ink) }
+:root #fcModal .stat-pill { background: none; padding: 0; font-weight: 500; font-size: 13px; color: var(--muted) }
+:root #fcModal .stat-pill[data-state="due"] { color: var(--ink-soft) }
+
+/* one segment per card, coloured by the rating it got */
+:root #fcModal .progress { height: 5px; margin: 0 28px; background: none; border-radius: 0 }
+:root #fcModal .progress > #fcBar { display: none }
+.deck-segments { display: flex; gap: 4px; height: 100% }
+:root #fcModal .deck-segments > i { flex: 1; height: 100%; border-radius: 3px; background: var(--line-2); transition: background-color .2s }
+:root #fcModal .deck-segments > i[data-current] { background: var(--accent) }
+:root #fcModal .deck-segments > i[data-rating="1"] { background: var(--r1) }
+:root #fcModal .deck-segments > i[data-rating="2"] { background: var(--r2) }
+:root #fcModal .deck-segments > i[data-rating="3"] { background: var(--r3) }
+:root #fcModal .deck-segments > i[data-rating="4"] { background: var(--r4) }
+
+:root #fcModal .fc-body { position: relative; overflow-x: hidden; padding: 22px 28px 22px; gap: 18px }
+
+/* the card, with the rest of the deck showing beneath it */
+:root #fcModal .fc-question-box {
+  position: relative; isolation: isolate; flex-shrink: 0;
+  min-height: 210px; justify-content: center; gap: 14px;
+  padding: 28px 32px 32px; margin-bottom: 14px;
+  border-radius: 16px; background: var(--card);
+  box-shadow: 0 1px 2px rgba(20, 12, 45, .10), 0 10px 24px -14px rgba(20, 12, 45, .35);
+}
+:root #fcModal .fc-question-box::before,
+:root #fcModal .fc-question-box::after {
+  content: ""; position: absolute; height: 24px; border-radius: 0 0 14px 14px; background: var(--card); display: none;
+}
+:root #fcModal .fc-question-box::before { z-index: -1; left: 12px; right: 12px; bottom: -7px; opacity: .6 }
+:root #fcModal .fc-question-box::after { z-index: -2; left: 24px; right: 24px; bottom: -14px; opacity: .32 }
+:root #fcModal .fc-question-box:is([data-deck="1"], [data-deck="2"])::before,
+:root #fcModal .fc-question-box[data-deck="2"]::after { display: block }
+:root #fcModal .fc-oblast { color: var(--ink-soft); font-size: 14px; font-weight: 600 }
+:root #fcModal .fc-oblast::first-letter { text-transform: uppercase }
+:root #fcModal :is(#fcFront, .deck-front) { font-family: var(--serif); color: var(--ink); font-size: clamp(21px, 2.8vw, 27px); line-height: 1.42; max-width: 34em; text-wrap: pretty }
+
+/* reference answer */
+:root #fcModal .fc-reference-box { border: 0; padding: 4px 4px 0; font-family: var(--serif); font-size: 17px; color: var(--ink) }
+:root #fcModal .fc-reference-box h3 { font-size: 14px; color: var(--ink-soft); letter-spacing: 0 }
+
+/* answer: text and microphone in one writing surface */
+:root #fcModal .fc-answer-input-row {
+  flex-direction: column; align-items: stretch; gap: 0;
+  border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); padding: 4px 6px 6px;
+}
+:root #fcModal .fc-answer-input-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+:root #fcModal .fc-user-answer { border: 0; outline: 0; background: transparent; min-height: 64px; font-size: 16px; padding: 12px 12px 6px }
+:root #fcModal .fc-answer-input-row #fcRecord { align-self: flex-start; height: 36px; border-radius: 10px; color: var(--ink-soft) }
+:root #fcModal #fcRecord .rec-dot { display: inline-block; background: var(--err) }
+:root #fcModal #fcRecord.is-recording { color: var(--r1); border-color: var(--err); background: var(--err-tint) }
+
+:root #fcModal .fc-verdict { background: var(--card); border-radius: 14px }
+:root #fcModal #fcReference:not([hidden]) ~ .fc-answer-box .fc-verdict-ref { display: none }
+
+/* rating: four equal keys, again to easy */
+:root #fcModal .fc-rate:not([hidden]) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 2px 0 0 }
+:root #fcModal .fc-rate-label { grid-column: 1 / -1; font-size: 14px }
+:root #fcModal .fc-rate .btn { --c: var(--r1); height: 48px; padding: 0 4px; border-radius: 12px; border: 0; border-bottom: 3px solid var(--c); background: var(--card); color: var(--ink) }
+:root #fcModal .fc-rate .btn[data-rating="2"] { --c: var(--r2) }
+:root #fcModal .fc-rate .btn[data-rating="3"] { --c: var(--r3) }
+:root #fcModal .fc-rate .btn[data-rating="4"] { --c: var(--r4) }
+:root #fcModal .fc-rate .btn:hover:not(:disabled) { background: var(--accent-soft) }
+:root #fcModal .fc-rate .btn.primary { background: var(--c); color: var(--panel) }
+
+/* footer: moving between cards on the left, answering on the right */
+:root #fcModal .fc-nav { padding: 14px 28px 18px; gap: 8px }
+:root #fcModal .fc-nav .btn { height: 44px; border-radius: 12px }
+:root #fcModal .fc-nav-right { order: 1; margin-left: 0 }
+:root #fcModal .fc-nav-left { order: 2; margin-left: auto }
+:root #fcModal .fc-nav .primary { padding: 0 22px; font-weight: 600 }
+:root #fcModal .fc-nav .btn.primary:hover:not(:disabled) { background: var(--accent-ink) }
+:root #fcModal #fcShowAnswer { order: -1; border-color: var(--line-2) }
+:root #fcModal :is(#fcPrev, #fcNext) { width: 44px; padding: 0; margin: 0; gap: 0; font-size: 0; border-color: var(--line-2) }
+:root #fcModal :is(#fcPrev, #fcNext)::before {
+  content: ""; width: 20px; height: 20px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:root #fcModal #fcNext::before { transform: scaleX(-1) }
+:root #fcModal :is(#fcPrev, #fcNext)[hidden] { display: none }
+:root #fcModal #fcDue { font-size: 13px; color: var(--muted) }
+
+:root #fcModal .fc-question-box:not(.deck-ghost) { z-index: 1 }
+:root #fcModal .deck-ghost { position: absolute; margin: 0; z-index: 1; pointer-events: none; overflow: hidden }
+
+@media (max-width: 640px) {
+  :root #fcModal .fc-top { padding-left: 16px }
+  :root #fcModal .progress { margin: 0 16px }
+  :root #fcModal .fc-body { position: relative; overflow-x: hidden; padding: 16px }
+  :root #fcModal .fc-question-box { min-height: 170px; padding: 20px }
+  :root #fcModal .fc-rate .btn { font-size: 13px }
+  :root #fcModal .fc-nav { padding: 12px 16px 14px }
+  :root #fcModal .fc-nav-left { order: 1; width: 100% }
+  :root #fcModal .fc-nav-right { order: 2 }
+  :root #fcModal .fc-nav-right #fcDue { flex: 1 }
+  :root #fcModal .fc-nav-right :is(#fcPrev, #fcNext) { flex: 0 0 56px }
+}

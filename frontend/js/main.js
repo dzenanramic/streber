@@ -6,6 +6,7 @@ import "./features/jobBar.js";
 import "./features/subjects.js";
 import "./features/flashcards.js";
 import "./features/voice.js";
+import "./features/cardDeck.js";
 import "./features/library.js";
 import "./features/generate.js";
 import { restore } from "./features/chat.js";
