@@ -12,3 +12,5 @@ __pycache__/
 backend/data/books/Robbins*.pdf
 # Blind translator comparisons
 backend/data/comparisons/
+# Machine-translated Guyton (copyrighted)
+backend/data/books/*gajtona*.pdf

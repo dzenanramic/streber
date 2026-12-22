@@ -188,16 +188,30 @@ async function loadChapters() {
   if (request !== loading) return; // the subject changed again meanwhile
   chapters = found;
   const select = $("genChapter");
+  const picked = select.selectedOptions[0]?.dataset.section; // kept while the subject stays
   select.textContent = "";
+  select.add(new Option("Sva poglavlja", ""));
   const books = new Set(chapters.map((c) => c.book));
-  chapters.forEach((c, i) => select.add(new Option(
-    c.number + ". " + c.title + (books.size > 1 ? " (" + c.book + ")" : ""), i)));
-  $("genChapterWrap").hidden = $("genChapterBtn").hidden = !chapters.length;
+  chapters.forEach((c, i) => {
+    const option = new Option(c.number + ". " + c.title + (books.size > 1 ? " (" + c.book + ")" : "")
+      + (c.cards ? " · kartica: " + c.cards : ""), i);
+    option.dataset.section = c.section_ids[0];
+    select.add(option);
+    if (option.dataset.section === picked) option.selected = true;
+  });
+  $("genChapterWrap").hidden = !chapters.length;
+  showGenerateButton();
   $("genNoBook").hidden = !subject || !!chapters.length;
 }
 $("genChapterBtn").onclick = () => {
   if (state.busy) return;
-  const chapter = chapters[Number($("genChapter").value)];
+  const picked = $("genChapter").value;
+  const chapter = picked && chapters[Number(picked)];
   if (chapter) guarded(chapter.number + ". " + chapter.title, chapter.section_ids);
 };
+// New cards are made for one chapter, so the button needs one to be picked.
+function showGenerateButton() {
+  $("genChapterBtn").hidden = !$("genChapter").value;
+}
+$("genChapter").onchange = showGenerateButton;
 document.addEventListener("subjectschanged", loadChapters);

@@ -63,6 +63,7 @@ def chapter_list(db: Session, subject: str) -> list[dict]:
         chapter = chapters.setdefault((row.book_hash, row.chapter_no), {
             "id": len(chapters) + 1, "number": row.chapter_no, "title": row.chapter_title,
             "title_bs": row.chapter_title_bs or row.chapter_title, "book": row.book_name,
+            "book_hash": row.book_hash,
             "section_ids": [],
         })
         chapter["section_ids"].append(row.id)

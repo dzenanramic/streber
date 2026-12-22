@@ -34,9 +34,11 @@ router = APIRouter(prefix="/flash-cards", tags=["flash-cards"])
 
 def _all_subjects(subject_service: SubjectService, repo: FlashCardsRepository) -> list[dict]:
     counts = repo.subject_counts()
+    textbooks = repo.textbook_subjects()
     names = sorted(set(subject_service.folder_subjects()) | set(counts))
     return [
-        subject_service.status(name, db_subjects=set(counts), card_counts=counts)
+        subject_service.status(name, db_subjects=set(counts), card_counts=counts,
+                               textbooks=textbooks)
         for name in names
     ]
 
@@ -226,7 +228,8 @@ def get_cards(
     flash_card_repository = FlashCardsRepository(db=db)
     counts = flash_card_repository.subject_counts()
     name = subject_service.require_subject(
-        subject, db_subjects=set(counts), card_counts=counts
+        subject, db_subjects=set(counts), card_counts=counts,
+        textbooks=flash_card_repository.textbook_subjects()
     )
     return flash_card_repository.list_flash_cards(
         subject=name, limit=limit, offset=offset, shuffle=shuffle
@@ -246,6 +249,13 @@ def practice_session(subject: str = Query(..., min_length=1), limit: int = Query
     return FlashCardsRepository(db=db).session(
         normalize_subject(subject), limit, settings.new_cards_per_day, settings.timezone
     )
+
+
+@router.get("/chapter", response_model=list[FlashCardOut])
+def chapter_cards(section_id: int = Query(...), limit: int = Query(20, ge=1, le=100),
+                  db=Depends(get_db)):
+    """Practice for one textbook chapter, named by any of its sections."""
+    return FlashCardsRepository(db=db).chapter_cards(section_id, limit)
 
 
 @router.get("/by-ids", response_model=list[FlashCardOut])

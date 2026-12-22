@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="bs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Štreber — pregled novog izgleda</title>
+  <link rel="icon" href="../assets/favicon.ico">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-view="danas">
+  <div id="home">
+    <header class="mast">
+      <a class="brand" href="#danas"><span class="logo" aria-hidden="true"></span>Štreber</a>
+      <nav class="nav" aria-label="Glavna navigacija">
+        <a href="#danas">Danas</a><a href="#pitaj">Pitaj</a><a href="#biblioteka">Biblioteka</a>
+      </nav>
+      <div class="tools">
+        <select id="subject" aria-label="Predmet"></select>
+        <button class="link" id="theme" type="button"></button>
+      </div>
+    </header>
+
+    <main class="page" id="danas">
+      <p class="date" id="date"></p>
+      <div class="today">
+        <h1 id="sentence">Učitavanje…</h1>
+        <div class="go">
+          <button class="btn primary" id="start" type="button" disabled>Vježbaj</button>
+          <label>Kartica u seriji
+            <select id="limit"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>50</option></select>
+          </label>
+        </div>
+      </div>
+      <section class="toc" id="toc"></section>
+      <p class="preview">Pregled novog izgleda. Ocjene i izmjene se ne spremaju. Provjera odgovora i snimanje koriste pravu uslugu.</p>
+    </main>
+
+    <main class="page" id="soon" hidden>
+      <div class="today"><h1 id="soonTitle"></h1><a class="btn" href="../index.html">Otvori trenutnu aplikaciju</a></div>
+    </main>
+
+    <nav class="tabs" aria-label="Glavna navigacija">
+      <a href="#danas">Danas</a><a href="#pitaj">Pitaj</a><a href="#biblioteka">Biblioteka</a>
+    </nav>
+  </div>
+
+  <div class="practice" id="practice" hidden>
+    <header class="p-top">
+      <a class="link" href="#danas">← Danas</a>
+      <span class="count" id="count" aria-live="polite"></span>
+      <details class="menu" id="menu">
+        <summary aria-label="Više o kartici">⋯</summary>
+        <div><button type="button" data-preview>Uredi</button><button type="button" data-preview>Prijavi</button><button type="button" data-preview>Obriši</button></div>
+      </details>
+      <div class="bar" id="bar"></div>
+    </header>
+
+    <main class="sheet">
+      <h1 class="question" id="question"></h1>
+      <aside class="margin" id="margin" aria-label="Izvor"></aside>
+      <div class="answer" id="answerArea">
+        <textarea id="answer" aria-label="Tvoj odgovor" placeholder="Napiši ili snimi odgovor"></textarea>
+        <div class="row">
+          <button class="btn" id="record" type="button" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="recordLabel">Snimi</span></button>
+          <span class="info" id="info" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="result" id="result" aria-live="polite" hidden></div>
+      <div class="done" id="done" hidden><h1 id="doneText"></h1><a class="btn primary" href="#danas">Nazad na Danas</a></div>
+    </main>
+
+    <footer class="actions" id="actions">
+      <div>
+        <div class="before" id="before">
+          <button class="link" id="reveal" type="button">Prikaži odgovor</button>
+          <button class="link" id="skip" type="button">Preskoči</button>
+          <button class="btn primary" id="check" type="button" title="Ctrl+Enter">Provjeri</button>
+        </div>
+        <div id="after" hidden>
+          <p class="hint" id="hint"></p>
+          <div class="rates" role="group" aria-label="Ocjena">
+            <button class="btn" type="button" data-rating="1"><kbd>1</kbd>Ponovo</button>
+            <button class="btn" type="button" data-rating="2"><kbd>2</kbd>Teško</button>
+            <button class="btn" type="button" data-rating="3"><kbd>3</kbd>Dobro</button>
+            <button class="btn" type="button" data-rating="4"><kbd>4</kbd>Lako</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="note" id="note" role="status" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -293,6 +293,9 @@ import { stopRecordingUI } from "./voice.js";
       if (state.busy) return;
       const subject = currentSubject();
       if (!subject) { toast("Prvo izaberi ili dodaj predmet.", "error"); return; }
+      // A picked chapter narrows the practice; "Sva poglavlja" is the daily review.
+      const section = $("genChapter").selectedOptions[0]?.dataset.section;
+      if (section) return practiceChapter(section);
       setBusy(true);
       getFlashBtn.classList.add("loading");
       try {
@@ -312,6 +315,16 @@ import { stopRecordingUI } from "./voice.js";
         getFlashBtn.classList.remove("loading");
         setBusy(false);
       }
+    }
+    export async function practiceChapter(sectionId) {
+      try {
+        const limit = document.querySelector('input[name="fcLimit"]:checked')?.value || 20;
+        const res = await fetch(API_BASE + "/flash-cards/chapter?section_id=" + sectionId + "&limit=" + limit);
+        if (!res.ok) throw new Error(await apiDetail(res));
+        const cards = normalizeCards(await res.json());
+        if (!cards.length) return toast("Ovo poglavlje još nema kartica. Napravi nove.", "ok");
+        state.cards = cards; state.idx = 0; resetCards(); showCard(); openCards();
+      } catch (e) { toast(e.message || "Greška pri dohvaćanju kartica.", "error"); }
     }
     export async function practiceCards(ids) {
       try {

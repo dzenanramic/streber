@@ -45,6 +45,9 @@ class FlashCard(Base):
         Integer, ForeignKey("book_sections.id", ondelete="SET NULL"), nullable=True
     )
     page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Where a past exam card is studied; book cards have this through section_id.
+    chapter_book_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    chapter_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
     passage: Mapped[str | None] = mapped_column(String, nullable=True)
     quote_en: Mapped[str | None] = mapped_column(String, nullable=True)
     question_en: Mapped[str | None] = mapped_column(String, nullable=True)

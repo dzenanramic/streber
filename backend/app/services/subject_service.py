@@ -41,7 +41,8 @@ class SubjectService:
         return sorted(p for p in folder.iterdir() if p.is_file())
 
     def status(self, subject: str, db_subjects: set[str] | None = None,
-               card_counts: dict[str, int] | None = None) -> dict:
+               card_counts: dict[str, int] | None = None,
+               textbooks: set[str] | None = None) -> dict:
         """Jedno mjesto koje kaže da li predmet postoji i je li spreman."""
         name = normalize_subject(subject)
         db_subjects = db_subjects or set()
@@ -50,11 +51,13 @@ class SubjectService:
         exists = folder_exists or name in db_subjects
         books = self.books_in(name)
         cards = card_counts.get(name, 0)
-        ready = bool(books) and cards > 0
+        # An imported textbook counts: it need not be in the subject's folder.
+        has_books = bool(books) or name in (textbooks or set())
+        ready = has_books and cards > 0
         return {
             "name": name,
             "exists": exists,
-            "has_books": bool(books),
+            "has_books": has_books,
             "book_count": len(books),
             "card_count": cards,
             "ready": ready,
@@ -62,9 +65,10 @@ class SubjectService:
 
     def require_subject(self, subject: str, db_subjects: set[str] | None = None,
                         card_counts: dict[str, int] | None = None,
-                        require_cards: bool = True) -> str:
+                        require_cards: bool = True,
+                        textbooks: set[str] | None = None) -> str:
         """Vrati kanonski naziv ili baci HTTP grešku sa jasnom porukom."""
-        st = self.status(subject, db_subjects, card_counts)
+        st = self.status(subject, db_subjects, card_counts, textbooks)
         name = st["name"]
         if not name:
             raise HTTPException(422, detail="Naziv predmeta ne može biti prazan.")

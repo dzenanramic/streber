@@ -1,10 +1,10 @@
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from ..models import CardProgress, FlashCard, ReviewLog
+from ..models import BookSection, CardProgress, FlashCard, IndexedBook, ReviewLog
 from ..schemas.flash_cards_schema import FlashCardIn, content_hash_of
 from ..services.fsrs_service import apply_rating
 
@@ -42,6 +42,13 @@ class FlashCardsRepository:
         self.db.refresh(card)
         return card
 
+    def textbook_subjects(self) -> set[str]:
+        """Subjects that have a textbook imported by chapter."""
+        stmt = (select(IndexedBook.subject).distinct()
+                .where(IndexedBook.subject.is_not(None),
+                       IndexedBook.content_hash.in_(select(BookSection.book_hash))))
+        return {s for s in self.db.scalars(stmt).all() if s}
+
     def subject_counts(self) -> dict[str, int]:
         """{subject: broj aktivnih kartica} — za status predmeta."""
         rows = self.db.execute(
@@ -58,6 +65,39 @@ class FlashCardsRepository:
         stmt = select(FlashCard).where(FlashCard.subject == subject, FlashCard.status == ACTIVE)
         stmt = stmt.order_by(func.random() if shuffle else FlashCard.id)
         return list(self.db.scalars(stmt.offset(offset).limit(limit)).all())
+
+    def chapter_cards(self, section_id: int, limit: int) -> list[FlashCard]:
+        """Every card of the chapter the section is in: due, then new, then the rest."""
+        section = self.db.get(BookSection, section_id)
+        if section is None:
+            return []
+        in_chapter = select(BookSection.id).where(
+            BookSection.book_hash == section.book_hash, BookSection.chapter_no == section.chapter_no)
+        cards = list(self.db.scalars(select(FlashCard).where(
+            FlashCard.status == ACTIVE,
+            or_(FlashCard.section_id.in_(in_chapter),
+                (FlashCard.chapter_book_hash == section.book_hash)
+                & (FlashCard.chapter_no == section.chapter_no)),
+        ).order_by(func.random())).all())
+        now = datetime.now(UTC)
+
+        def rank(card: FlashCard) -> tuple[int, float]:
+            if card.due_at is None:
+                return 1, 0.0
+            due = card.due_at if card.due_at.tzinfo else card.due_at.replace(tzinfo=UTC)
+            return (0 if due <= now else 2), due.timestamp()
+
+        return sorted(cards, key=rank)[:limit]
+
+    def chapter_counts(self) -> dict[tuple[str, int], int]:
+        """{(book hash, chapter number): active cards}."""
+        book = func.coalesce(BookSection.book_hash, FlashCard.chapter_book_hash)
+        number = func.coalesce(BookSection.chapter_no, FlashCard.chapter_no)
+        stmt = (select(book, number, func.count(FlashCard.id))
+                .outerjoin(BookSection, BookSection.id == FlashCard.section_id)
+                .where(FlashCard.status == ACTIVE, book.is_not(None))
+                .group_by(book, number))
+        return {(b, n): c for b, n, c in self.db.execute(stmt).all() if b is not None}
 
     def cards_by_ids(self, ids: list[int]) -> list[FlashCard]:
         stmt = select(FlashCard).where(FlashCard.id.in_(ids), FlashCard.status == ACTIVE)

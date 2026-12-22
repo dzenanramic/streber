@@ -38,7 +38,7 @@ def chat_json(system: str, payload: dict, provider: str = "deepseek") -> dict:
                 {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
             ],
             temperature=0.2,
-            max_tokens=8000,
+            max_tokens=32000,  # reasoning tokens count against this too
             response_format={"type": "json_object"},
         )
         content = (response.choices[0].message.content or "").strip()

@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pymupdf
 
+from . import outline_free
+
 # The book's private symbol fonts extract as ordinary letters or control codes
 # ("mm" for µm, "CD4D" for CD4+). Every mapping was read off the rendered page.
 _GREEK = dict(zip("abdDgklmz", "αβδΔγκλμζ", strict=True))
@@ -229,39 +231,70 @@ def split_chapter(chapter: Chapter, toc: list, lines: list[tuple[int, str]]) -> 
 
     out = []
     for (names, body), merged in zip(pieces, extra, strict=True):
-        chunks: list[list[tuple[int, str]]] = [[]]
-        size = 0
-        total = sum(len(t) for _, t in body)
-        target = total / (total // SPLIT_ABOVE + 1)
-        for item in body:
-            if size >= target and total > SPLIT_ABOVE and chunks[-1] and chunks[-1][-1][1].endswith("."):
-                chunks.append([])
-                size = 0
-            chunks[-1].append(item)
-            size += len(item[1])
         title = " › ".join(n.title() if n.isupper() else n for n in names)
         also = [m.title() if m.isupper() else m for m in merged if m != "Clinical Features"]
         if also:
             title += "; " + ", ".join(also)
-        for i, chunk in enumerate(c for c in chunks if c):
-            text, offsets = _join(chunk)
-            if len(text) < 300:
-                continue
-            suffix = f" ({i + 1})" if len(chunks) > 1 else ""
-            out.append(Section(chapter.number, chapter.title, title + suffix,
-                               chunk[0][0], chunk[-1][0], text, offsets))
+        out.extend(_sized(chapter, title, body))
+    return out
+
+
+def _sized(chapter: Chapter, title: str, body: list[tuple[int, str]]) -> list[Section]:
+    """One piece as one section, or several if it is too long for card making."""
+    chunks: list[list[tuple[int, str]]] = [[]]
+    size = 0
+    total = sum(len(t) for _, t in body)
+    target = total / (total // SPLIT_ABOVE + 1)
+    for item in body:
+        if size >= target and total > SPLIT_ABOVE and chunks[-1] and chunks[-1][-1][1].endswith("."):
+            chunks.append([])
+            size = 0
+        chunks[-1].append(item)
+        size += len(item[1])
+    out = []
+    for i, chunk in enumerate(c for c in chunks if c):
+        text, offsets = _join(chunk)
+        if len(text) < 300:
+            continue
+        suffix = f" ({i + 1})" if len(chunks) > 1 else ""
+        out.append(Section(chapter.number, chapter.title, title + suffix,
+                           chunk[0][0], chunk[-1][0], text, offsets))
+    return out
+
+
+def split_by_headings(chapter: Chapter, lines: list[tuple[int, str]]) -> list[Section]:
+    """For books without a table of contents: join short neighbouring headings."""
+    pieces: list[tuple[list[str], list[tuple[int, str]]]] = []
+    for names, body in outline_free.split_at_headings(lines):
+        if pieces and sum(len(t) for _, t in pieces[-1][1]) < MERGE_BELOW:
+            pieces[-1][0].extend(names)
+            pieces[-1][1].extend(body)
+        else:
+            pieces.append((list(names), list(body)))
+    out = []
+    for names, body in pieces:
+        title = "; ".join(n.capitalize() for n in names[:3]) or "Uvod"
+        out.extend(_sized(chapter, title, body))
     return out
 
 
 def read_book(path: Path, only_chapters: set[int] | None = None) -> tuple[list[Chapter], list[Section]]:
     with pymupdf.open(path) as doc:
         toc = doc.get_toc()
-        found = chapters(toc, doc.page_count)
+        if toc:
+            found = chapters(toc, doc.page_count)
+        else:
+            found = [Chapter(*c) for c in outline_free.header_chapters(doc)]
         sections: list[Section] = []
         for chapter in found:
             if only_chapters is not None and chapter.number not in only_chapters:
                 continue
-            lines = [(n, line) for n in range(chapter.page_start, chapter.page_end + 1)
+            pages = range(chapter.page_start, chapter.page_end + 1)
+            if not toc:
+                lines = [(n, line) for n in pages for line in outline_free.column_lines(doc[n - 1])]
+                sections.extend(split_by_headings(chapter, lines))
+                continue
+            lines = [(n, line) for n in pages
                      for line in page_lines(doc[n - 1], encoded_glyphs(doc, n - 1))]
             sections.extend(split_chapter(chapter, toc, lines))
     return found, sections

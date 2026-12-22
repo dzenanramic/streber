@@ -312,5 +312,7 @@
 .fc-source blockquote { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid currentColor; }
 .gen-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 #genChapterWrap[hidden], #genChapterBtn[hidden] { display: none; }
+#genChapterWrap { grid-column: 1 / -1; min-width: 0; }
+#genChapterWrap select { width: 100%; }
 .home-card .stat-pill { white-space: normal; margin-top: auto; padding: 0; background: none; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
 #genNoBook[hidden] { display: none; }

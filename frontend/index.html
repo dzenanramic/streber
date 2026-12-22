@@ -103,6 +103,9 @@
         </button>
       </div>
       <div class="fc-launch" id="fcLaunch" hidden>
+        <label class="fc-field" for="genChapter" id="genChapterWrap" hidden>Poglavlje
+          <select class="subject-select" id="genChapter"></select>
+        </label>
         <fieldset class="fc-field" id="fcLimit">
           <legend>Broj kartica</legend>
           <div class="fc-segment">
@@ -112,10 +115,7 @@
           </div>
         </fieldset>
         <button class="btn primary" id="startFlashBtn" type="button" title="Vježbaj kartice">Vježbaj</button>
-        <label class="fc-field" for="genChapter" id="genChapterWrap" hidden>Nove kartice iz poglavlja
-          <select class="subject-select" id="genChapter"></select>
-        </label>
-        <button class="btn" id="genChapterBtn" type="button" hidden>Napravi kartice</button>
+        <button class="btn" id="genChapterBtn" type="button" hidden>Napravi nove kartice</button>
         <span class="fc-record-info" id="genNoBook" hidden>Za ovaj predmet još nema udžbenika po poglavljima.</span>
       </div>
     </section>

@@ -50,8 +50,10 @@ def get_generator(db=Depends(get_db), embed=Depends(get_embed), settings=Depends
 
 @router.get("/chapters")
 def list_chapters(subject: str = Query(..., min_length=1), db=Depends(get_db)):
+    counts = FlashCardsRepository(db).chapter_counts()
     return [{"number": c["number"], "title": c["title_bs"], "book": c["book"],
-             "section_ids": c["section_ids"]}
+             "section_ids": c["section_ids"],
+             "cards": counts.get((c["book_hash"], c["number"]), 0)}
             for c in chapter_list(db, normalize_subject(subject))]
 
 
